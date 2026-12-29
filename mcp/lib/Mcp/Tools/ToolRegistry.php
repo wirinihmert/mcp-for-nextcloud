@@ -22,7 +22,8 @@ use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
-use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Mcp\Confirmation\{DirectWritePolicy, WriteExecution, WriteGate};
+use OCA\Mcp\Platform\Auth\ConnectionIdentity;
 use OCA\Mcp\Mcp\Confirmation\{WriteCardResult, WriteReceiptLinks};
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
@@ -55,6 +56,7 @@ class ToolRegistry {
 		private ?GuestRestrictions $guests = null,
 		?CapabilityRegistry $capabilities = null,
 		private ?WriteReceiptLinks $receiptLinks = null,
+		private ?DirectWritePolicy $directWrites = null,
 	) {
 		$this->access = new ToolAccess($policy, $appManager, $userManager, $guests, $capabilities ?? new CapabilityRegistry([], $logger));
 	}
@@ -134,7 +136,7 @@ class ToolRegistry {
 	 * @throws InvalidArgumentException for unknown, hidden or invalid calls (JSON-RPC -32602)
 	 * @throws PolicyUnavailable when the grant or the role cannot be resolved now (the endpoint answers 503)
 	 */
-	public function call(string $name, #[\SensitiveParameter] array $arguments, string $userId, bool $chatApps = false, bool $compactChatApps = false): array {
+	public function call(string $name, #[\SensitiveParameter] array $arguments, string $userId, bool $chatApps = false, bool $compactChatApps = false, ?ConnectionIdentity $connection = null): array {
 		if ($name === ToolGuide::TOOL) {
 			return $this->describe(
 				ArgumentValidator::validate($this->guide()->definition()['inputSchema'], $arguments),
@@ -174,6 +176,7 @@ class ToolRegistry {
 					$audit(RestrictedModule::DENIED);
 					return ToolResult::error($refusal);
 				}
+				$raw = $arguments;
 				$published = WriteGate::publish($definition);
 				try {
 					$arguments = ArgumentValidator::validate($published['inputSchema'], $arguments);
@@ -182,11 +185,8 @@ class ToolRegistry {
 					throw ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
 				}
 				try {
-					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
-						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
-						return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
-					}
-					$result = $module instanceof CatalogModule ? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
+					[$result, $isPlan] = WriteExecution::run($module, $definition, $arguments, $raw, $userId, $chatApps, $compactChatApps, $connection, $this->directWrites);
+					if ($isPlan) { return $result; }
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
 					throw $e;

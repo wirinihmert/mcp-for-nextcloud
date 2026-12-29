@@ -10,7 +10,7 @@ namespace OCA\Mcp\Mcp\Protocol;
 use InvalidArgumentException;
 use OCA\Mcp\Mcp\Apps\ChatAppsNegotiation;
 use OCA\Mcp\Mcp\{Prompts\PromptCatalog, Resources\ResourceRegistry, Tools\Results\ToolFailure, Tools\ToolPresentation, Tools\ToolRegistry, Tools\Validation\ArgumentValidationException};
-use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\{Access\Grants\GrantPolicy, Platform\Auth\ConnectionIdentity};
 use Psr\Log\LoggerInterface;
 
 /**
@@ -85,7 +85,7 @@ class McpProtocol {
 	 * @param array{method?:string, name?:string} $headers values of the Mcp-Method and Mcp-Name headers ('' when absent)
 	 * @return array{status:int, body:array<string, mixed>|null} HTTP status and JSON-RPC envelope (null for no body)
 	 */
-	public function handle(string $raw, string $headerVersion, string $userId, array $headers = []): array {
+	public function handle(string $raw, string $headerVersion, string $userId, array $headers = [], ?ConnectionIdentity $connection = null): array {
 		try {
 			$message = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
 		} catch (\JsonException) {
@@ -110,9 +110,9 @@ class McpProtocol {
 		}
 		$metaVersion = $params['_meta'][self::META_VERSION] ?? null;
 		if ($method !== 'initialize' && ($headerVersion === self::MODERN_VERSION || is_string($metaVersion) || $method === 'server/discover')) {
-			return $this->modern($id, $method, $params, $headerVersion, is_string($metaVersion) ? $metaVersion : null, $headers, $userId);
+			return $this->modern($id, $method, $params, $headerVersion, is_string($metaVersion) ? $metaVersion : null, $headers, $userId, $connection);
 		}
-		return $this->legacy($id, $method, $params, $headerVersion, $userId);
+		return $this->legacy($id, $method, $params, $headerVersion, $userId, $connection);
 	}
 
 	/**
@@ -121,7 +121,7 @@ class McpProtocol {
 	 * @param array<string, mixed> $params
 	 * @return array{status:int, body:array<string, mixed>|null}
 	 */
-	private function legacy(int|string $id, string $method, array $params, string $headerVersion, string $userId): array {
+	private function legacy(int|string $id, string $method, array $params, string $headerVersion, string $userId, ?ConnectionIdentity $connection): array {
 		// initialize negotiates through params.protocolVersion, so its header is ignored; later requests
 		// may carry any known version, and a missing header means the transport's default.
 		$version = $headerVersion === '' ? self::DEFAULT_HEADER_VERSION : $headerVersion;
@@ -149,7 +149,7 @@ class McpProtocol {
 			return $this->result($id, ['tools' => $this->toolList($userId, $chatApps)]);
 		}
 		if ($method === 'tools/call') {
-			return $this->callTool($id, $params, $userId, false, $chatApps);
+			return $this->callTool($id, $params, $userId, false, $chatApps, $connection);
 		}
 		if ($method === 'prompts/list') {
 			return $this->result($id, ['prompts' => $this->prompts->list($this->policy, $userId)]);
@@ -177,7 +177,7 @@ class McpProtocol {
 	 * @param array{method?:string, name?:string} $headers
 	 * @return array{status:int, body:array<string, mixed>|null}
 	 */
-	private function modern(int|string $id, string $method, array $params, string $headerVersion, ?string $metaVersion, array $headers, string $userId): array {
+	private function modern(int|string $id, string $method, array $params, string $headerVersion, ?string $metaVersion, array $headers, string $userId, ?ConnectionIdentity $connection): array {
 		$requested = $metaVersion ?? $headerVersion;
 		// Discovery answers any caller, so a legacy or unversioned probe still learns the supported versions.
 		if ($requested !== self::MODERN_VERSION && !($method === 'server/discover' && ($requested === '' || in_array($requested, self::KNOWN_VERSIONS, true)))) {
@@ -224,7 +224,7 @@ class McpProtocol {
 				'cacheScope' => 'private',
 				'_meta' => $meta,
 			]),
-			'tools/call' => $this->callTool($id, $params, $userId, true, $chatApps),
+			'tools/call' => $this->callTool($id, $params, $userId, true, $chatApps, $connection),
 			'prompts/list' => $this->result($id, [
 				'resultType' => 'complete',
 				'prompts' => $this->prompts->list($this->policy, $userId),
@@ -444,7 +444,7 @@ class McpProtocol {
 	 * @param bool $chatApps whether the caller may use chat views and app-only tools
 	 * @return array{status:int, body:array<string, mixed>}
 	 */
-	private function callTool(int|string $id, array $params, string $userId, bool $modern, bool $chatApps): array {
+	private function callTool(int|string $id, array $params, string $userId, bool $modern, bool $chatApps, ?ConnectionIdentity $connection): array {
 		$name = $params['name'] ?? null;
 		$arguments = $params['arguments'] ?? [];
 		if (!is_string($name) || !is_array($arguments)) {
@@ -457,7 +457,7 @@ class McpProtocol {
 			$result = ConnectionStatusTool::result();
 		} else {
 			try {
-				$result = $this->tools->call($name, $arguments, $userId, $chatApps, $modern);
+				$result = $this->tools->call($name, $arguments, $userId, $chatApps, $modern, $connection);
 			} catch (ArgumentValidationException $e) {
 				if ($e->details()['rule'] !== '') {
 					$response = $this->error($id, -32602, $e->clientMessage());

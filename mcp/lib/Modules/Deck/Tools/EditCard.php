@@ -34,6 +34,7 @@ final class EditCard implements \OCA\Mcp\Mcp\Tools\WriteTool {
 						'assign' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::accountList(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_ASSIGN),
 						'unassign' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::accountList(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_UNASSIGN),
 						'lastModified' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::integer(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_LAST_MODIFIED, 0),
+						\OCA\Mcp\Mcp\Confirmation\ExecutionMode::ARGUMENT => \OCA\Mcp\Mcp\Confirmation\ExecutionMode::property(),
 						'confirm_shared' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::confirmShared(),
 					],
 					['cardId'],

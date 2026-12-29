@@ -46,6 +46,9 @@ final class DeckRegistration implements ModuleRegistration {
 		$context->registerService(CardNativeAdmission::class, static fn (ContainerInterface $c): CardNativeAdmission => $c->get(PersonalCardCandidatesAdapter::class));
 		$context->registerService(PersonalCardCandidates::class, static fn (ContainerInterface $c): PersonalCardCandidates => $c->get(PersonalCardCandidatesAdapter::class));
 
+		$context->registerService(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites(
+			$c->get(IConfig::class), $c, $c->get(\Psr\Log\LoggerInterface::class),
+		));
 		// The Talk references read Deck cards through the same gateway the Deck tools use; it resolves Deck lazily.
 		// SC-DK: every door to Deck is narrowed to the caller's board scope before the native gateway.
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\ParentBoards => new \OCA\Mcp\Modules\Deck\Integration\NativeParentBoards(
@@ -57,7 +60,7 @@ final class DeckRegistration implements ModuleRegistration {
 			$c->get(ITimeFactory::class),
 			new UserTimezone($c->get(IConfig::class)),
 			$c->get(\OCP\ISession::class),
-		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)));
+		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class), $c->get(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class)));
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface => new \OCA\Mcp\Modules\Deck\Checking\ScopedCardStatusGateway(new \OCA\Mcp\Modules\Deck\Integration\CardStatusGateway(
 			new \OCA\Mcp\Modules\Deck\Integration\DeckServiceContext($c, $c->get(\OCP\ISession::class)), $c->get(IConfig::class),
 		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)));
