@@ -45,7 +45,7 @@ Der tatsächliche Write-Gateway kontrolliert den aktiven Pilotkontext, die Board
 
 ## Abnahme vor der Installation
 
-- Lokal: neue positive und negative Tests; bestehende Rechte-, Modul-, OAuth-, Protokoll-, Golden- und Architekturverträge; Package-/Frontend-Prüfung. Geänderte Golden-Dateien enthalten ausschließlich die beabsichtigte Änderung an drei Werkzeugschemata, Initialisierungsanweisung und Deck-Hilfe.
+- Lokal: neue positive und negative Tests; bestehende Rechte-, Modul-, OAuth-, Protokoll-, Golden- und Architekturverträge; Package-/Frontend-Prüfung. Geänderte Golden-Dateien enthalten ausschließlich die beabsichtigte Änderung an drei Werkzeugschemata, Initialisierungsanweisung, Deck-Hilfe und dem zusätzlichen DI-Registrierungseintrag.
 - Live: Trial-only-Paket installieren bei deaktiviertem Pilot; Basisfunktion und Health prüfen. Verbindung/Board eindeutig kontrollieren. Freigabe setzen; an einer Karte anlegen, bearbeiten und innerhalb des Boards verschieben. Danach Regel entfernen, erneuten Aufruf als Vorschau verifizieren. Negativtest auf abweichendem Board und bei nicht passender Verbindung, keine Lösch- oder Mailoperation auslösen.
 - Weitere Ausbaustufe: eine granulare Verwaltungsoberfläche, Bedienung und Audit der Freigaben; erst danach automatisierte Git-Issue-Synchronisierung inklusive eigener Idempotenz.
 
