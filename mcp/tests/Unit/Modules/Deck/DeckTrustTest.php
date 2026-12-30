@@ -12,7 +12,7 @@ use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
 use OCA\Mcp\Modules\Deck\Integration\{DeckBoardAudience, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
-use OCA\Mcp\Modules\Deck\Trust\{DeckDirectWrites, DeckTrustRule};
+use OCA\Mcp\Modules\Deck\Trust\{DeckDirectWrites, DeckTrustRule, DeckTrustStore};
 use OCA\Mcp\Platform\Auth\ConnectionIdentity;
 use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -20,7 +20,8 @@ use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Tests\Unit\Tools\Deck\{DeckTestHelpers, DeckTestModule};
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\{IConfig, IURLGenerator, IUser, IUserManager};
+use OCP\{IAppConfig, IURLGenerator, IUser, IUserManager};
+use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -56,6 +57,7 @@ final class DeckTrustTest extends TestCase {
 	private int $configReads = 0;
 	private ?int $revokeOnRead = null;
 	private ?int $shareOnRead = null;
+	private ?int $regenerateOnRead = null;
 
 	/** @return array<string,mixed> */
 	private static function ruleData(): array {
@@ -73,11 +75,13 @@ final class DeckTrustTest extends TestCase {
 		}
 		$this->audience = new DeckAudienceFixture($this);
 		$audience = $this->audience->audience();
-		$config = $this->createMock(IConfig::class);
-		$config->method('getSystemValue')->with(DeckTrustRule::CONFIG, '')->willReturnCallback(function (): string {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('hasKey')->with(DeckTrustStore::APP, DeckTrustStore::KEY, null)->willReturn(true);
+		$config->method('getValueString')->with(DeckTrustStore::APP, DeckTrustStore::KEY, '', false)->willReturnCallback(function (): string {
 			$this->configReads++;
 			if ($this->configReads === $this->shareOnRead) { $this->audience->acls = [new Acl(['type' => Acl::PERMISSION_TYPE_USER, 'participant' => 'bob'])]; }
-			return $this->configReads === $this->revokeOnRead ? '' : $this->rule;
+			return json_encode(['version' => 1, 'generation' => str_repeat($this->configReads === $this->regenerateOnRead ? 'b' : 'a', 32),
+				'rule' => $this->configReads === $this->revokeOnRead || $this->rule === '' ? null : json_decode($this->rule, true)], JSON_THROW_ON_ERROR);
 		});
 		$container = $this->createMock(ContainerInterface::class);
 		$logger = $this->createMock(LoggerInterface::class);
@@ -89,7 +93,7 @@ final class DeckTrustTest extends TestCase {
 				$this->auditCount++;
 			}
 		});
-		$direct = new DeckDirectWrites($config, $container, $logger);
+		$direct = new DeckDirectWrites(new DeckTrustStore($config, $this->createMock(ILockingProvider::class)), $container, $logger);
 		$parents = $this->createMock(ParentBoards::class);
 		$parents->method('ofStack')->willReturnCallback(static fn (string $uid, int $id): int => $id === 20 ? 2 : 1);
 		$parents->method('ofCard')->willReturnCallback(fn (): int => $this->board);
@@ -212,6 +216,14 @@ final class DeckTrustTest extends TestCase {
 		// A later ordinary confirmed call does not inherit the now-cleared direct permit.
 		$this->success($this->call('deck_create_card', self::CREATE + ['confirm' => true]));
 		self::assertSame(['create'], $this->effects);
+		self::assertSame(0, $this->auditCount);
+	}
+
+	public function testRuleGenerationChangeEvenWithSameContentsStopsWrite(): void {
+		$this->regenerateOnRead = 2;
+		$result = $this->call('deck_create_card', self::CREATE + self::MODE);
+		self::assertTrue($result['isError'] ?? false);
+		self::assertSame([], $this->effects);
 		self::assertSame(0, $this->auditCount);
 	}
 

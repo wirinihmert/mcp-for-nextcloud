@@ -151,6 +151,22 @@ final class OAuthStoreTest extends TestCase {
 		$this->assertFalse($this->store->deleteGrant(2, null));
 	}
 
+	public function testListedIdentityContainsNoCredentialAndRejectsExpiredOrWrongScope(): void {
+		$this->db->tables['mcp_oauth_tokens'] = [
+			$this->stored(1, 'alice', 'client', 10),
+			['refresh_expires' => 999] + $this->stored(2, 'alice', 'client', 10),
+			['scope' => 'other'] + $this->stored(3, 'bob', 'client', 10),
+		];
+		$lookup = new \OCA\Mcp\OAuth\Storage\ListedGrantIdentity($this->db->connection());
+		$identity = $lookup->find(1, 1000);
+		$this->assertNotNull($identity);
+		$this->assertSame(['alice', 'client', 1, 10], [$identity->userId, $identity->clientId, $identity->grantId, $identity->createdAt]);
+		$this->assertSame(['userId', 'clientId', 'grantId', 'createdAt'], array_keys(get_object_vars($identity)));
+		$this->assertNull($lookup->find(2, 1000));
+		$this->assertNull($lookup->find(3, 1000));
+		$this->assertNull($lookup->find(999, 1000));
+	}
+
 	/** @return array<string, mixed> a pending authorization code */
 	private function code(string $hash, string $uid = 'alice', string $client = 'client', int $expires = 1000): array {
 		return ['code_hash' => $hash, 'user_id' => $uid, 'client_id' => $client, 'redirect_uri' => 'https://claude.ai/cb',

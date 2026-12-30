@@ -11,7 +11,6 @@ use OCA\Mcp\Platform\Auth\ConnectionIdentity;
 
 /** One explicit pilot rule. Unknown fields, wildcards, coercion and partial configuration are refused. */
 final readonly class DeckTrustRule {
-	public const CONFIG = 'mcp_wir_deck_trust';
 	public const OPERATIONS = [
 		'deck_create_card' => 'create',
 		'deck_edit_card' => 'edit',
@@ -57,6 +56,13 @@ final readonly class DeckTrustRule {
 			return null;
 		}
 		return new self(new ConnectionIdentity($row['uid'], $row['clientId'], $row['grantId'], $row['createdAt']), $row['boardId'], $tools);
+	}
+
+	/** @return array{uid:string,clientId:string,grantId:int,createdAt:int,boardId:int,tools:list<string>} */
+	public function data(): array {
+		return ['uid' => $this->connection->userId, 'clientId' => $this->connection->clientId,
+			'grantId' => $this->connection->grantId, 'createdAt' => $this->connection->createdAt,
+			'boardId' => $this->boardId, 'tools' => $this->tools];
 	}
 
 	public function matches(?self $other): bool {

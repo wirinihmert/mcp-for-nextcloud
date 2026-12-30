@@ -14,7 +14,6 @@ use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Integration\{DeckBoardAudience, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
 use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages;
 use OCA\Mcp\Platform\Auth\ConnectionIdentity;
-use OCP\IConfig;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -25,12 +24,13 @@ use Psr\Log\LoggerInterface;
  */
 final class DeckDirectWrites implements DirectWritePolicy {
 	private ?DeckTrustRule $active = null;
+	private string $revision = '';
 	private string $tool = '';
 	private array $arguments = [];
 	private bool $effectStarted = false;
 
 	/** The container is lazy: no Deck services are resolved for other tools or an inactive rule. */
-	public function __construct(private IConfig $config, private ContainerInterface $container, private LoggerInterface $logger) {}
+	public function __construct(private DeckTrustStore $store, private ContainerInterface $container, private LoggerInterface $logger) {}
 
 	public function execute(array $definition, array $arguments, array $raw, string $userId, ?ConnectionIdentity $connection, \Closure $execute): ?array {
 		$tool = $definition['name'] ?? '';
@@ -40,7 +40,8 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			|| !self::simpleArguments($tool, $arguments, $raw)) {
 			return null;
 		}
-		$rule = $this->rule();
+		$current = $this->store->current();
+		$rule = $current['rule'] ?? null;
 		if ($rule === null || !$rule->allows($userId, $connection, $tool)) {
 			return null;
 		}
@@ -53,6 +54,7 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			return null;
 		}
 		$this->active = $rule;
+		$this->revision = $current['revision'];
 		$this->tool = $tool;
 		$this->arguments = $arguments;
 		$this->effectStarted = false;
@@ -74,6 +76,7 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			return $result;
 		} finally {
 			$this->active = null;
+			$this->revision = '';
 			$this->tool = '';
 			$this->arguments = [];
 			$this->effectStarted = false;
@@ -102,7 +105,8 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			throw self::refusal();
 		}
 		try {
-			if (!$rule->matches($this->rule()) || !$this->eligible($rule, $tool, $args, $tool === 'deck_edit_card' ? $stackId : null)) {
+			$current = $this->store->current();
+			if ($current === null || $this->revision !== $current['revision'] || !$rule->matches($current['rule']) || !$this->eligible($rule, $tool, $args, $tool === 'deck_edit_card' ? $stackId : null)) {
 				throw self::refusal();
 			}
 			// Pre-effect audit, no card text, tokens or user-supplied payload. A failed audit refuses the write.
@@ -116,13 +120,6 @@ final class DeckDirectWrites implements DirectWritePolicy {
 		$this->effectStarted = true;
 	}
 
-	private function rule(): ?DeckTrustRule {
-		try {
-			return DeckTrustRule::parse($this->config->getSystemValue(DeckTrustRule::CONFIG, ''));
-		} catch (\Throwable) {
-			return null;
-		}
-	}
 
 	/** Permit only the exact simple pilot argument shapes, never indirect effects such as labels or assignments. */
 	private static function simpleArguments(string $tool, array $args, array $raw): bool {

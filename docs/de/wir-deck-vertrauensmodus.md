@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: 2026 WIR IN IHMERT e.V.
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# NC-MCP-04.02 – Vertrauensmodus (Entwicklungspilot)
+# NC-MCP-04.02 / 04.03 – Vertrauensmodus (Entwicklungspilot)
 
-Basis: `1.7.2-wir-rc1`, Commit `8166400b315488d80bfa1ddb7ac4aaa027197df9` einschließlich PDF-Parser-Sicherheitsfix. Entwicklungsbranch, noch keine Betriebsfreigabe. Die Oberfläche bleibt zunächst unverändert; die bewusst eng begrenzte Pilotkonfiguration erfolgt über die Nextcloud-Systemkonfiguration. Es gibt keine neuen Dienste, Benutzer, Tabellen, Hintergrundjobs oder zusätzlichen Zugriffstoken.
+Basis: `1.7.2-wir-rc1`, Commit `8166400b315488d80bfa1ddb7ac4aaa027197df9` einschließlich PDF-Parser-Sicherheitsfix. Entwicklungsbranch, noch keine Betriebsfreigabe. Die bewusst eng begrenzte Pilotkonfiguration ist in der vorhandenen MCP-Verbindungsverwaltung verfügbar (04.03). Standardmäßig deaktiviert. Es gibt keine neuen Dienste, Benutzer, Tabellen, Hintergrundjobs oder zusätzlichen Zugriffstoken.
 
 ## Geltungsbereich
 
@@ -21,15 +21,15 @@ Fristen, explizite Reihenfolge, Label- und Zuweisungsoperationen, archivierte od
 
 ## Konfigurieren (erst nach technischer Freigabe)
 
-Der Administrator ermittelt zunächst die exakte UID, Client-ID, numerische Grant-ID und die Unix-Erstellungszeit der gewünschten Verbindung aus der bestehenden MCP-Verbindungsverwaltung (deren JSON-Lesemodell liefert `uid`, `client.id`, `id`, `createdAt`). Die Board-ID stammt aus Deck. Keine Anzeigenamen verwenden. Die Freigabe ist bewusst serverseitig; MCP selbst stellt dafür kein schreibendes Werkzeug bereit.
+1. Mit einem Nextcloud-Administratorkonto die **MCP for Cloud → Clients und Verbindungen**-Einstellungen öffnen.
+2. In der Liste **Aktive Verbindungen** die konkrete OAuth-Verbindung auswählen und **Deck-Vertrauensmodus** anklicken. Die Verbindung wird anhand UID, Client-ID, Grant-ID und Erstellungszeit eindeutig gebunden. Die Oberfläche darf keine anderen Benutzer impersonieren oder deren private Boards lesen.
+3. Die numerische Board-ID aus der Deck-Adresse eingeben und die gewünschten drei Aktionen einzeln auswählen. Alle Kontrollkästchen sind in einer neuen Regel standardmäßig aus. Nur ein eigenes, nicht freigegebenes Board ist zulässig; dies wird beim tatsächlichen Schreibzugriff unter dem jeweiligen Nutzer geprüft.
+4. **Vertrauenseinstellungen speichern** und den ausdrücklichen Verwaltungsdialog bestätigen. Die Anzeige nennt die konfigurierte Verbindung, Board-ID und Operationen. Konfiguriert bedeutet nicht, dass die bestehenden Rechte oder die Prüfungen beim Aufruf bestanden sind.
+5. **Vertrauensmodus deaktivieren** entfernt die Freigabe. Um eine andere Verbindung zu konfigurieren, muss die bisherige Regel zunächst deaktiviert werden. Ein widerrufener oder neu angemeldeter OAuth-Grant übernimmt keine alte Regel. Eine noch gespeicherte Regel kann auch nach dem Widerruf der Verbindung deaktiviert werden.
 
-Beispiel mit **fiktiven Werten**, niemals unverändert übernehmen:
+Die Freigabe erfolgt ausschließlich über die administrativen, CSRF-geschützten GET-/PUT-Routen `/api/deck-trust`; weder persönliche Einstellungen noch MCP-Tools können sie verändern. Vor dem Speichern wird die Identität des nicht abgelaufenen Grant-Datensatzes erneut gelesen (ohne Hashes oder Token); nur die normale OAuth-Authentifizierung entscheidet, ob ein Aufruf tatsächlich zulässig ist. Die Serverkonfiguration enthält keine Zugangstoken. Gespeichert wird ein einzelner versionierter Eintrag im existierenden Nextcloud-AppConfig von `mcp` (`wir_deck_trust`). Die frühere Systemkonfiguration `mcp_wir_deck_trust` aus dem nie installierten Backend-Piloten wird absichtlich nicht übernommen und niemals als Fallback verwendet.
 
-```json
-{"uid":"alice","clientId":"https://example.test/mcp-client","grantId":5,"createdAt":1700000000,"boardId":1,"tools":["deck_create_card","deck_edit_card","deck_move_card"]}
-```
-
-Der Nextcloud-Systemkonfigurationsschlüssel `mcp_wir_deck_trust` erhält dieses JSON **als String** (z. B. über `occ config:system:set mcp_wir_deck_trust --type=string --value='<JSON>'` unter dem vorhandenen Nextcloud-Betriebsbenutzer). Ohne diesen Schlüssel ist der Pilot deaktiviert. Zur Abschaltung: `occ config:system:delete mcp_wir_deck_trust`. Die Konfiguration enthält keine Zugangstoken.
+Administrationsänderungen werden unter einem vorhandenen Nextcloud-Locking-Provider serialisiert. Ein geänderter oder widerrufener Stand hat eine neue Revisionskennung; veraltete Browser-Eingaben werden mit 409 abgewiesen, auch wenn zwischenzeitlich derselbe Inhalt wieder gespeichert wurde. Die Oberfläche verifiziert den tatsächlichen gespeicherten Stand und verlangt bei einem Konflikt/Fehler explizites Neuladen. Fehler beim Lesen oder ungültige Daten erlauben keine Direktausführung. Ein ungültiger JSON-Eintrag kann in der Oberfläche deaktiviert werden; bei einem unlesbaren AppConfig-Backend oder falschem Datentyp muss die Administration die Ursache beheben. Bei Unsicherheit über einen gespeicherten Zustand kann die betroffene OAuth-Verbindung widerrufen werden, wodurch ihre Zugangstoken nicht mehr authentifizieren.
 
 ## Ausführung
 
@@ -41,12 +41,12 @@ Beispiel für einen ausdrücklich vom Benutzer gewünschten Auftrag:
 {"stackId":10,"title":"MCP-Anbindung verproben","description":"Erste Karte im Entwicklungsboard","execution_mode":"direct"}
 ```
 
-Der tatsächliche Write-Gateway kontrolliert den aktiven Pilotkontext, die Board-ID, die Eigentümerschaft, die vollständigen ACL-Zeilen und, bei Änderungen, den aktuellen Kartenstatus erneut; er verweigert zusätzliche native Schreiboperationen. Pro zugelassenem Schreibversuch entsteht vor dem nativen Aufruf ein Logeintrag mit Tool, Grant-, Board- und Objekt-ID, ohne Kartentext oder Token. Wenn diese Protokollierung fehlschlägt, wird nicht geschrieben. Eine normale direkte Ergebnisquittung enthält `authorizationMode: "direct"`; bei mehrdeutiger Quittung weiterhin den gespeicherten Zustand prüfen, nicht automatisch wiederholen.
+Der tatsächliche Write-Gateway kontrolliert den aktiven Pilotkontext einschließlich aktueller Revisionskennung, die Board-ID, die Eigentümerschaft, die vollständigen ACL-Zeilen und, bei Änderungen, den aktuellen Kartenstatus erneut; er verweigert zusätzliche native Schreiboperationen. Pro zugelassenem Schreibversuch entsteht vor dem nativen Aufruf ein Logeintrag mit Tool, Grant-, Board- und Objekt-ID, ohne Kartentext oder Token. Wenn diese Protokollierung fehlschlägt, wird nicht geschrieben. Eine normale direkte Ergebnisquittung enthält `authorizationMode: "direct"`; bei mehrdeutiger Quittung weiterhin den gespeicherten Zustand prüfen, nicht automatisch wiederholen.
 
 ## Abnahme vor der Installation
 
-- Lokal: neue positive und negative Tests; bestehende Rechte-, Modul-, OAuth-, Protokoll-, Golden- und Architekturverträge; Package-/Frontend-Prüfung. Geänderte Golden-Dateien enthalten ausschließlich die beabsichtigte Änderung an drei Werkzeugschemata, Initialisierungsanweisung, Deck-Hilfe und dem zusätzlichen DI-Registrierungseintrag.
-- Live: Trial-only-Paket installieren bei deaktiviertem Pilot; Basisfunktion und Health prüfen. Verbindung/Board eindeutig kontrollieren. Freigabe setzen; an einer Karte anlegen, bearbeiten und innerhalb des Boards verschieben. Danach Regel entfernen, erneuten Aufruf als Vorschau verifizieren. Negativtest auf abweichendem Board und bei nicht passender Verbindung, keine Lösch- oder Mailoperation auslösen.
-- Weitere Ausbaustufe: eine granulare Verwaltungsoberfläche, Bedienung und Audit der Freigaben; erst danach automatisierte Git-Issue-Synchronisierung inklusive eigener Idempotenz.
+- Lokal: neue positive und negative Tests; bestehende Rechte-, Modul-, OAuth-, Protokoll-, Golden- und Architekturverträge; Package-/Frontend-Prüfung. Geänderte Golden-Dateien enthalten ausschließlich die beabsichtigte Änderung an drei Werkzeugschemata, Initialisierungsanweisung, Deck-Hilfe, DI-Registrierung und zwei Administrationsrouten. Frontend-Prüfung umfasst den ausgelieferten Bundle-Build sowie positive und negative Tests der Verwaltungsoberfläche.
+- Live: Trial-only-Paket installieren bei deaktiviertem Pilot; Basisfunktion und Health prüfen. Verbindung/Board eindeutig kontrollieren. Freigabe über die Oberfläche setzen; eine Karte anlegen, bearbeiten und innerhalb des Boards verschieben. Danach Regel entfernen, erneuten Aufruf als Vorschau verifizieren. Negativtest auf abweichendem Board und bei nicht passender Verbindung, keine Lösch- oder Mailoperation auslösen.
+- Weitere Ausbaustufe: echte Integration/Abnahme, gegebenenfalls mehrere explizit abgegrenzte Regeln und geteilte Boards nur nach separater Sicherheitsanalyse; erst danach automatisierte Git-Issue-Synchronisierung inklusive eigener Idempotenz.
 
 **Grenzen:** Native Deck-APIs stellen keine atomare Compare-and-Swap-Operation über Rechte, Boardfreigaben und Kartenstatus bereit. Gleichzeitige native Änderungen zwischen der letzten Prüfung und dem Schreibaufruf sind daher nicht vollständig ausgeschlossen; der Pilot ist nur für ein privates Board in der kontrollierten Erprobung vorgesehen. Die bestehende Bestätigung über den booleschen Parameter `confirm` ist weiterhin eine Client-Konvention und kein unabhängiger Nachweis einer menschlichen Freigabe. Client-eigene Genehmigungen werden nicht beeinflusst.
