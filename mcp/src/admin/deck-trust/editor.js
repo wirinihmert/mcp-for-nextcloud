@@ -32,7 +32,7 @@
 		const fields = get('fields'), current = get('current'), status = get('status'), board = get('board')
 		const selected = get('selection'), save = get('save'), disable = get('disable'), reloadButton = get('reload')
 		const toggles = { deck_create_card: get('create'), deck_edit_card: get('edit'), deck_move_card: get('move') }
-		const t = (text, args) => translate('mcp', text, args, undefined, { escape: false })
+		const t = (app, text, args) => translate(app, text, args, undefined, { escape: false })
 		let data = null, connection = null, busy = false
 		function render() {
 			const canEdit = !!data && data.state !== 'invalid' && !!connection && (!data.rule || sameIdentity(data.rule, connection))
@@ -40,11 +40,11 @@
 			save.disabled = fields.disabled
 			disable.disabled = busy || !data || data.state === 'off'
 			reloadButton.disabled = busy
-			if (!data) { current.textContent = t('Trust settings unavailable.'); return }
-			if (data.state === 'off') current.textContent = t('Trust mode is off. Select a connection above to configure it.')
-			if (data.state === 'invalid') current.textContent = t('Invalid trust settings. Direct execution is refused. Disable the rule before configuring it again.')
-			if (data.state === 'configured') current.textContent = t('Configured for {user} · {client} · board {board}: {operations}', {
-				user: data.rule.uid, client: data.rule.clientId, board: data.rule.boardId, operations: data.rule.tools.map(tool => t(labels[tool])).join(', '),
+			if (!data) { current.textContent = t('mcp', 'Trust settings unavailable.'); return }
+			if (data.state === 'off') current.textContent = t('mcp', 'Trust mode is off. Select a connection above to configure it.')
+			if (data.state === 'invalid') current.textContent = t('mcp', 'Invalid trust settings. Direct execution is refused. Disable the rule before configuring it again.')
+			if (data.state === 'configured') current.textContent = t('mcp', 'Configured for {user} · {client} · board {board}: {operations}', {
+				user: data.rule.uid, client: data.rule.clientId, board: data.rule.boardId, operations: data.rule.tools.map(tool => t('mcp', labels[tool])).join(', '),
 			})
 		}
 		async function exchange(method, payload) {
@@ -63,9 +63,9 @@
 		async function reload() {
 			if (busy) return
 			busy = true; data = null; clearSelection(); render()
-			status.textContent = t('Loading…')
+			status.textContent = t('mcp', 'Loading…')
 			try { data = await exchange('GET'); status.textContent = '' }
-			catch (_) { status.textContent = t('Could not load trust settings. Reload before making changes.') }
+			catch (_) { status.textContent = t('mcp', 'Could not load trust settings. Reload before making changes.') }
 			finally { busy = false; render() }
 		}
 		function select(row) {
@@ -73,11 +73,11 @@
 			const identity = { grantId: row.id, createdAt: row.createdAt, uid: row.uid, clientId: row.client?.id }
 			if (!validIdentity(identity)) return
 			if (data.state === 'invalid' || (data.rule && !sameIdentity(data.rule, identity))) {
-				clearSelection(); render(); status.textContent = t('Disable the existing trust rule before selecting another connection.'); return
+				clearSelection(); render(); status.textContent = t('mcp', 'Disable the existing trust rule before selecting another connection.'); return
 			}
 			connection = identity
 			form.hidden = false
-			selected.textContent = t('Selected: {user} · {client}', { user: row.displayName + ' (' + identity.uid + ')', client: identity.clientId })
+			selected.textContent = t('mcp', 'Selected: {user} · {client}', { user: row.displayName + ' (' + identity.uid + ')', client: identity.clientId })
 			board.value = data.rule ? String(data.rule.boardId) : ''
 			for (const [tool, input] of Object.entries(toggles)) input.checked = !!data.rule?.tools.includes(tool)
 			status.textContent = ''
@@ -87,16 +87,16 @@
 			if (busy || !data) return
 			const previous = data.revision
 			busy = true; render()
-			status.textContent = t('Saving trust settings…')
+			status.textContent = t('mcp', 'Saving trust settings…')
 			try {
 				const reply = await exchange('PUT', { revision: previous, mode, rule })
 				if (reply.revision === previous || (mode === 'off' ? reply.state !== 'off' : reply.state !== 'configured'
 					|| !sameIdentity(reply.rule, rule) || reply.rule.boardId !== rule.boardId || JSON.stringify(reply.rule.tools) !== JSON.stringify(rule.tools))) throw new Error('unverified response')
-				data = reply; clearSelection(); status.textContent = t('Trust settings saved.')
+				data = reply; clearSelection(); status.textContent = t('mcp', 'Trust settings saved.')
 			} catch (error) {
 				data = null
-				status.textContent = error.status === 409 ? t('Trust settings or the connection changed. Reload before trying again.')
-					: t('Could not verify the saved trust settings. Reload before relying on them.')
+				status.textContent = error.status === 409 ? t('mcp', 'Trust settings or the connection changed. Reload before trying again.')
+					: t('mcp', 'Could not verify the saved trust settings. Reload before relying on them.')
 			} finally { busy = false; render() }
 		}
 		async function submit(event) {
@@ -105,13 +105,13 @@
 			const id = Number(board.value)
 			const tools = Object.keys(toggles).filter(tool => toggles[tool].checked)
 			if (!/^[1-9][0-9]*$/.test(board.value) || !validId(id) || tools.length === 0) {
-				status.textContent = t('Enter a positive board ID and select at least one operation.'); return
+				status.textContent = t('mcp', 'Enter a positive board ID and select at least one operation.'); return
 			}
-			if (!confirmChange(t('Allow the selected operations without the MCP plan confirmation for this connection and board? Client approvals remain unchanged.'))) return
+			if (!confirmChange(t('mcp', 'Allow the selected operations without the MCP plan confirmation for this connection and board? Client approvals remain unchanged.'))) return
 			await persist('deck', { ...connection, boardId: id, tools })
 		}
 		async function turnOff() {
-			if (disable.disabled || !confirmChange(t('Disable the configured trust rule? Future writes use the regular confirmation flow.'))) return
+			if (disable.disabled || !confirmChange(t('mcp', 'Disable the configured trust rule? Future writes use the regular confirmation flow.'))) return
 			await persist('off', null)
 		}
 		form.addEventListener('submit', submit)
