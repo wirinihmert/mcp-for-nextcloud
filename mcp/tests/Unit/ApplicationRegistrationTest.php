@@ -52,6 +52,8 @@ final class ApplicationRegistrationTest extends TestCase {
 			\OCP\ISession::class => $this->createMock(\OCP\ISession::class),
 		];
 		$container = $this->createMock(ContainerInterface::class);
+		$services[\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class] = new \OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites(new \OCA\Mcp\Modules\Deck\Trust\DeckTrustStore(
+			$this->createMock(\OCP\IAppConfig::class), $this->createMock(\OCP\Lock\ILockingProvider::class)), $container, new \Psr\Log\NullLogger());
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): object => $services[$id] ?? throw new \RuntimeException('unexpected service ' . $id),
 		);
@@ -292,6 +294,11 @@ final class ApplicationRegistrationTest extends TestCase {
 		$guide = (new \ReflectionProperty(\OCA\Mcp\Mcp\Resources\ResourceRegistry::class, 'guide'))
 			->getValue($container->get(\OCA\Mcp\Mcp\Resources\ResourceRegistry::class));
 		$this->assertSame($tools->guide(), $guide);
+
+		// Every direct write must be admitted and guarded by the same request-local service.
+		$guard = $container->get(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class);
+		$this->assertSame($guard, (new \ReflectionProperty(\OCA\Mcp\Mcp\Tools\ToolRegistry::class, 'directWrites'))->getValue($tools));
+		$this->assertTrue($container->get(DeckGatewayInterface::class)->hasDirectGuard($guard));
 
 		// B5: nc://files and the structured references answer to the Files scope; a missing wiring would read as
 		// "unrestricted" for the resources, which no unit test of the registry itself can see.

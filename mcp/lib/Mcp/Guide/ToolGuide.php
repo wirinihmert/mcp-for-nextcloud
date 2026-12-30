@@ -263,7 +263,7 @@ final class ToolGuide {
 	/**
 	 * The write gates of a tool.
 	 *
-	 * Every tool that is not a read asks for `confirm: true`, and the schema says so: the registry
+	 * Every tool that is not a read normally asks for `confirm: true`, and the schema says so: the registry
 	 * injects the argument into the write tools and refuses the call without it, so the guide derives the
 	 * rule from the operation instead of listing which tools happen to have the property today.
 	 *
@@ -273,7 +273,7 @@ final class ToolGuide {
 	private function gates(array $definition): array {
 		$gates = [];
 		if ($definition['operation'] !== 'read') {
-			$gates[] = ['name' => 'confirm', 'summary' => 'boolean, must be true'];
+			$gates[] = ['name' => 'confirm', 'summary' => isset(((array)$definition['inputSchema']['properties'])['execution_mode']) ? 'boolean, must be true for ordinary confirmation; direct mode requires standing authorization' : 'boolean, must be true'];
 		}
 		$properties = $definition['inputSchema']['properties'] ?? [];
 		$properties = $properties instanceof \stdClass ? (array)$properties : (array)$properties;

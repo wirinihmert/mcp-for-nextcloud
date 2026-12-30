@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Admin;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The RE-12 connections split remains byte-for-byte; the personal scope baseline includes the approved SC-TK families.
+ * The RE-12 connections split remains byte-for-byte outside the reviewed NC-MCP-04.03 admin-only extension; the personal scope baseline includes the approved SC-TK families.
  *
  * The hashes are those of the two blocks as they stood in `js/connections.js` at 1.2.5 (lines 13-254, the connections
  * script, and lines 261-298, the personal scope script). The personal block subsequently gained the approved Deck/Mail/Tables/Notes/Talk scope labels; its reviewed SC-TK hash is explicit below.
@@ -23,14 +23,26 @@ final class ExtractedBlocksTest extends TestCase {
 	private const SCOPE = '2d5c38b3f92648366d7decae44e9151022927649376a9cce4cd36114cf034054';
 
 	/**
-	 * The shared fragment still carries the connections IIFE exactly and ends with it.
+	 * The shared fragment adds only the approved admin-only trust action and otherwise retains the original IIFE.
 	 *
 	 * @return void
 	 */
 	public function testTheSharedFragmentExecutesTheOriginalConnectionsBlock(): void {
 		$lines = $this->lines('src/shared/connections.js');
-		$this->assertSame(self::CONNECTIONS, hash('sha256', implode('', array_slice($lines, 12, 242))));
-		$this->assertCount(254, $lines);
+		$this->assertCount(260, $lines);
+		$source = implode('', $lines);
+		$approved = <<<'JS'
+						const trust = window.OCA?.Mcp?.Admin?.deckTrust?.editor
+						if (trust) {
+							const configure = el('button', { type: 'button', textContent: t('mcp', 'Deck trust mode'), onclick: () => trust.select(connection) })
+							configure.setAttribute('aria-label', t('mcp', 'Configure Deck trust for {user} through {client}', { user: connection.displayName, client }, undefined, PLAIN_TEXT))
+							actions.append(' ', configure)
+						}
+		JS;
+		$approved .= "\n";
+		$this->assertSame(1, substr_count($source, $approved));
+		$before = explode("\n", str_replace($approved, '', $source));
+		$this->assertSame(self::CONNECTIONS, hash('sha256', implode("\n", array_slice($before, 12))));
 	}
 
 	/**

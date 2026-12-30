@@ -98,6 +98,7 @@
             "OCA\\Mcp\\Modules\\Deck\\Integration\\PersonalCardCandidatesAdapter",
             "OCA\\Mcp\\Access\\Excluding\\Cards\\CardNativeAdmission",
             "OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalCardCandidates",
+            "OCA\\Mcp\\Modules\\Deck\\Trust\\DeckDirectWrites",
             "OCA\\Mcp\\Modules\\Deck\\Integration\\ParentBoards",
             "OCA\\Mcp\\Access\\Excluding\\DeckCollections",
             "OCA\\Mcp\\Modules\\Deck\\Integration\\DeckGatewayInterface",

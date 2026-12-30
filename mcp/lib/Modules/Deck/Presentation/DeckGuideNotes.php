@@ -23,6 +23,8 @@ final class DeckGuideNotes {
 			'deck_edit_card_labels changes only add/remove label IDs on a card, preserving all other labels. '
 				. 'Use deck_list_labels on its board first. Preview before confirm and repeat plan_state; a changed state needs a new approval.',
 			\OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages::GUIDE_NOTE,
+			new ToolGuideNote(['deck_create_card', 'deck_edit_card', 'deck_move_card'],
+				'WIR Deck pilot: only when the user requests the action under a configured standing authorization, request execution_mode: direct without confirm. It is restricted to the configured OAuth grant and an owned, private board. Create takes stackId, title and optional description; edit takes cardId, title and/or description and fresh lastModified; move takes cardId, destination stackId, expectedStackId (source) and fresh lastModified. No assignments, labels, deadlines, explicit order, other-board moves or other operations are authorized. If the server returns a plan, ask the user before retrying with confirm: true (omit execution_mode). Check the card before retrying an ambiguous outcome. Client approvals still apply.'),
 			'A card is addressed by three ids: deck_list_boards gives the board, deck_list_stacks the lists of a '
 				. 'board, and deck_list_cards the cards of a list. Read them in that order before writing anything.',
 			new ToolGuideNote(['deck_list_stacks', 'deck_list_cards', 'deck_read_card'],

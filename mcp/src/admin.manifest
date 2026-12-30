@@ -101,6 +101,7 @@ admin/inspector/rendering.js
 admin/inspector/inspection.js
 admin/inspector/drawer.js
 admin/inspector/start.js
+admin/deck-trust/editor.js
 shared/connections.js
 admin/admin-tabs.js
 admin/file-write-policy/validation.js

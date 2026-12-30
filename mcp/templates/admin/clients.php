@@ -63,6 +63,31 @@ declare(strict_types=1);
             </thead>
             <tbody><tr><td colspan="5" class="mcp-empty"><?php p($l->t('Loading…')); ?></td></tr></tbody>
         </table>
+        <section id="mcp-deck-trust" class="mcp-block" aria-labelledby="mcp-deck-trust-heading">
+            <h3 id="mcp-deck-trust-heading"><?php p($l->t('Deck trust mode')); ?></h3>
+            <p class="settings-hint mcp-hint"><?php p($l->t('Pilot: one OAuth connection, one owned and unshared Deck board. All other writes still require confirmation. Existing permissions and client approvals remain in force.')); ?></p>
+            <p id="mcp-deck-trust-current" aria-live="polite"><?php p($l->t('Loading…')); ?></p>
+            <div class="mcp-toolbar">
+                <button type="button" id="mcp-deck-trust-reload"><?php p($l->t('Reload trust settings')); ?></button>
+                <button type="button" id="mcp-deck-trust-disable" disabled><?php p($l->t('Disable trust mode')); ?></button>
+            </div>
+            <form id="mcp-deck-trust-form" hidden>
+                <fieldset id="mcp-deck-trust-fields" disabled>
+                    <legend><?php p($l->t('Configure selected connection')); ?></legend>
+                    <p id="mcp-deck-trust-selection"></p>
+                    <label for="mcp-deck-trust-board"><?php p($l->t('Deck board ID')); ?></label>
+                    <input type="number" id="mcp-deck-trust-board" min="1" max="9007199254740991" step="1" required aria-describedby="mcp-deck-trust-board-hint">
+                    <p class="settings-hint mcp-hint" id="mcp-deck-trust-board-hint"><?php p($l->t('Use the numeric board ID from the Deck URL. Ownership and sharing are checked on each write, not by opening the board as administrator.')); ?></p>
+                    <div class="mcp-trust-operations">
+                        <label><input type="checkbox" id="mcp-deck-trust-create"> <?php p($l->t('Create cards')); ?></label>
+                        <label><input type="checkbox" id="mcp-deck-trust-edit"> <?php p($l->t('Edit card title and description')); ?></label>
+                        <label><input type="checkbox" id="mcp-deck-trust-move"> <?php p($l->t('Move cards within the board')); ?></label>
+                    </div>
+                    <button class="primary" type="submit" id="mcp-deck-trust-save" disabled><?php p($l->t('Save trust settings')); ?></button>
+                </fieldset>
+            </form>
+            <p class="mcp-status" id="mcp-deck-trust-status" role="status" aria-live="polite"></p>
+        </section>
     </div>
     </div>
 

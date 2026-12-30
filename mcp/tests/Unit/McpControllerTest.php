@@ -232,6 +232,20 @@ final class McpControllerTest extends TestCase {
 		$this->assertSame($bob, $this->volatileUser);
 	}
 
+	public function testValidatedConnectionPassedOnlyOnBearerPath(): void {
+		$identity = new \OCA\Mcp\Platform\Auth\ConnectionIdentity('alice', 'example', 13, 123);
+		$this->authenticator->method('connection')->willReturn($identity);
+		$this->authenticator->method('authenticate')->willReturn($this->user);
+		$body = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"deck_create_card","arguments":{"stackId":1,"title":"Test","execution_mode":"direct"}}}';
+		foreach (['Basic example' => null, 'Bearer ncmcp_at_valid' => $identity] as $auth => $expected) {
+			$this->headers['Authorization'] = $auth;
+			$protocol = $this->createMock(McpProtocol::class);
+			$protocol->expects(self::once())->method('handle')->with($body, McpProtocol::VERSION, 'alice', self::anything(), $expected)
+				->willReturn(['status' => 200, 'body' => ['jsonrpc' => '2.0', 'id' => 1, 'result' => []]]);
+			self::assertSame(200, $this->controller($body, $protocol)->post()->getStatus());
+		}
+	}
+
 	public function testOwnBearerWithAnotherSessionIsRejected(): void {
 		$this->headers['Authorization'] = 'Bearer ncmcp_at_valid';
 		$bob = $this->createMock(IUser::class);
