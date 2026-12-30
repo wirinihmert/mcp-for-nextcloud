@@ -19,6 +19,17 @@ interface CardStatusGatewayInterface {
 	public function state(string $userId, int $cardId): array;
 
 	/**
+	 * Check active lists under native EDIT, and whether a simple move avoids an implicit done transition.
+	 * @param string $userId Authenticated native caller.
+	 * @param int $boardId Board admitted by the scoped gateway.
+	 * @param int $source Active list of creation, edit or move.
+	 * @param int|null $destination Move target, otherwise null.
+	 * @return bool Whether the list state permits the simple direct operation; unknown facts refuse.
+	 * @throws \Throwable Native permission or other failure.
+	 */
+	public function admitsSimpleChange(string $userId, int $boardId, int $source, ?int $destination = null): bool;
+
+	/**
 	 * Set completion only through CardService::done or undone; the service owns the timestamp and automatic move.
 	 * @param string $userId Authenticated native caller.
 	 * @param int $cardId Card to change after confirmation and fresh checks.

@@ -49,9 +49,6 @@ final class DeckRegistration implements ModuleRegistration {
 		$context->registerService(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites(
 			$c->get(\OCA\Mcp\Modules\Deck\Trust\DeckTrustStore::class), $c, $c->get(\Psr\Log\LoggerInterface::class),
 		));
-		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\DeckDirectStackState::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Modules\Deck\Integration\DeckDirectStackState(
-			new DeckServiceContext($c, $c->get(ISession::class)),
-		));
 		// The Talk references read Deck cards through the same gateway the Deck tools use; it resolves Deck lazily.
 		// SC-DK: every door to Deck is narrowed to the caller's board scope before the native gateway.
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\ParentBoards => new \OCA\Mcp\Modules\Deck\Integration\NativeParentBoards(

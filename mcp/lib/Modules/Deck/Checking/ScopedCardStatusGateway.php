@@ -29,6 +29,12 @@ final class ScopedCardStatusGateway implements CardStatusGatewayInterface {
 		return $this->inner->state($userId, $cardId);
 	}
 
+	/** {@inheritDoc} No status capability may broaden the existing board scope. */
+	public function admitsSimpleChange(string $userId, int $boardId, int $source, ?int $destination = null): bool {
+		$this->scope->require($userId, $boardId);
+		return $this->inner->admitsSimpleChange($userId, $boardId, $source, $destination);
+	}
+
 	/** {@inheritDoc} */
 	public function setDone(string $userId, int $cardId, bool $done): void {
 		$this->card($userId, $cardId);

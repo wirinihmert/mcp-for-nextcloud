@@ -85,7 +85,7 @@ final class DeckToolModuleTest extends TestCase {
 	public function testMoveGuideDescribesOtherListsAndBoards(): void {
 		$notes = implode(' ', ToolGuideNote::visible($this->module->guideNotes(), DeckTestModule::definitions($this->module)));
 		self::assertStringContainsString('deck_move_card moves a card to another list, including one on another board.', $notes);
-		self::assertStringContainsString('both ends; a shared origin or destination requires confirm_shared: true', $notes);
+		self::assertStringContainsString('both ends; outside an eligible direct operation, a received origin or destination requires confirm_shared: true', $notes);
 		self::assertStringNotContainsString('only changes the position inside the list', $notes);
 	}
 

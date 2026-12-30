@@ -11,7 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\DirectWritePolicy;
 use OCA\Mcp\Mcp\Confirmation\ExecutionMode;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
-use OCA\Mcp\Modules\Deck\Integration\{DeckDirectStackState, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
+use OCA\Mcp\Modules\Deck\Integration\{CardStatusGatewayInterface, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
 use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages;
 use OCA\Mcp\Platform\Auth\ConnectionIdentity;
 use Psr\Container\ContainerInterface;
@@ -170,7 +170,7 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			return null;
 		}
 		$parents = $this->container->get(ParentBoards::class);
-		$state = $this->container->get(DeckDirectStackState::class);
+		$state = $this->container->get(CardStatusGatewayInterface::class);
 		$editableStack = static function (int $stack) use ($uid, $gateway, $parents): ?int {
 			// This gateway checks the existing board scope and native EDIT, not ownership alone.
 			$gateway->stackOwnership($uid, $stack);
@@ -182,7 +182,7 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			return null;
 		}
 		if ($tool === 'deck_create_card') {
-			return $state->admits($uid, $destination, $args['stackId']) ? $destination : null;
+			return $state->admitsSimpleChange($uid, $destination, $args['stackId']) ? $destination : null;
 		}
 		$id = $args['cardId'];
 		// Native EDIT and item protection still apply on received boards.
@@ -196,7 +196,7 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			|| $editableStack($stack) !== $board || $gateway->cardAssignments($uid, $id) !== []) {
 			return null;
 		}
-		return $state->admits($uid, $board, $stack, $tool === 'deck_move_card' ? $args['stackId'] : null) ? $board : null;
+		return $state->admitsSimpleChange($uid, $board, $stack, $tool === 'deck_move_card' ? $args['stackId'] : null) ? $board : null;
 	}
 
 	private static function refusal(): DeckRefusalException {

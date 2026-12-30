@@ -11,8 +11,8 @@ use OCA\Deck\Db\{Board, Card, Stack, StackMapper};
 use OCA\Deck\Service\{BoardService, PermissionService};
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
-use OCA\Mcp\Modules\Deck\Checking\BoardScope;
-use OCA\Mcp\Modules\Deck\Integration\{DeckDirectStackState, DeckGatewayInterface, DeckServiceContext, ParentBoards, ScopedDeckGateway};
+use OCA\Mcp\Modules\Deck\Checking\{BoardScope, ScopedCardStatusGateway};
+use OCA\Mcp\Modules\Deck\Integration\{CardStatusGateway, CardStatusGatewayInterface, DeckGatewayInterface, DeckServiceContext, ParentBoards, ScopedDeckGateway};
 use OCA\Mcp\Modules\Deck\Trust\{DeckDirectWrites, DeckTrustStore};
 use OCA\Mcp\Platform\Auth\ConnectionIdentity;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -161,7 +161,7 @@ final class DeckTrustTest extends TestCase {
 			BoardService::class => $this->createMock(BoardService::class)];
 		$native->method('get')->willReturnCallback(static fn (string $id): object => $nativeServices[$id]);
 		$services = [DeckGatewayInterface::class => $gateway, ParentBoards::class => $parents,
-			DeckDirectStackState::class => new DeckDirectStackState(new DeckServiceContext($native))];
+			CardStatusGatewayInterface::class => new ScopedCardStatusGateway(new CardStatusGateway(new DeckServiceContext($native), $config), $scope, $parents)];
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id] ?? throw new \LogicException($id));
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
