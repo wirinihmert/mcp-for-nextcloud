@@ -7,60 +7,58 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Controller;
 
-use OCA\Mcp\Modules\Deck\Trust\{DeckTrustRule, DeckTrustStore};
-use OCA\Mcp\OAuth\Storage\ListedGrantIdentity;
+use OCA\Mcp\Modules\Deck\Trust\DeckTrustStore;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IRequest;
+use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** Admin and CSRF-protected settings only; not exposed as MCP tools or personal settings. */
+/** Admin and CSRF-protected collaboration settings; not an MCP or personal tool. */
 final class DeckTrustController extends Controller {
 	public function __construct(string $appName, IRequest $request, private DeckTrustStore $store,
-		private ListedGrantIdentity $grants, private ITimeFactory $time, private LoggerInterface $logger) {
+		private IUserManager $users, private LoggerInterface $logger) {
 		parent::__construct($appName, $request);
 	}
 
 	public function show(): JSONResponse {
-		try { return new JSONResponse($this->store->read()); }
+		try {
+			$uid = $this->target();
+			return new JSONResponse(['uid' => $uid, 'module' => DeckTrustStore::MODULE] + $this->store->read($uid));
+		} catch (\InvalidArgumentException) { return self::failure('invalid_request', 400); }
 		catch (\Throwable) { return self::failure('unavailable', 503); }
 	}
 
 	public function update(): JSONResponse {
 		$revision = $this->request->getParam('revision');
-		$mode = $this->request->getParam('mode');
-		$data = $this->request->getParam('rule');
-		if (!is_string($revision) || !preg_match('/\A[0-9a-f]{64}\z/', $revision) || !in_array($mode, ['off', 'deck'], true)) {
+		$enabled = $this->request->getParam('enabled');
+		if (!is_string($revision) || !preg_match('/\A[0-9a-f]{64}\z/', $revision) || !is_bool($enabled)) {
 			return self::failure('invalid_request', 400);
 		}
 		try {
-			$rule = $mode === 'deck' && is_array($data) ? DeckTrustRule::parse(json_encode($data, JSON_THROW_ON_ERROR)) : null;
-			if (($mode === 'deck' && $rule === null) || ($mode === 'off' && $data !== null)) {
-				return self::failure('invalid_request', 400);
-			}
-			$state = $this->store->replace($revision, function () use ($rule): ?DeckTrustRule {
-				if ($rule !== null) {
-					$identity = $this->grants->find($rule->connection->grantId, $this->time->getTime());
-					if ($identity === null || !$rule->connection->matches($identity)) { throw new \DomainException('Connection changed'); }
-					// Audit explicit setting changes without card contents or secrets. Failure prevents enabling.
-					$this->logger->warning('WIR MCP Deck standing authorization configuration requested', ['app' => 'mcp', 'uid' => $identity->userId,
-						'grant' => $identity->grantId, 'board' => $rule->boardId, 'tools' => $rule->tools]);
+			$uid = $this->target();
+			$state = $this->store->replace($uid, $revision, $enabled, function () use ($uid, $enabled): void {
+				if ($enabled) {
+					$this->target();
+					$this->logger->warning('WIR MCP collaboration enabled request', ['app' => 'mcp', 'uid' => $uid, 'module' => DeckTrustStore::MODULE]);
 				}
-				return $rule;
 			});
-			if ($rule === null) {
-				// Logging must never obstruct disabling the rule.
-				try { $this->logger->warning('WIR MCP Deck standing authorization disabled', ['app' => 'mcp']); } catch (\Throwable) {}
+			if (!$enabled) {
+				try { $this->logger->warning('WIR MCP collaboration disabled', ['app' => 'mcp', 'uid' => $uid, 'module' => DeckTrustStore::MODULE]); } catch (\Throwable) {}
 			}
-			return new JSONResponse($state);
-		} catch (\DomainException) {
-			return self::failure('conflict', 409);
-		} catch (\JsonException) {
-			return self::failure('invalid_request', 400);
-		} catch (\Throwable) {
-			return self::failure('unavailable', 503);
+			return new JSONResponse(['uid' => $uid, 'module' => DeckTrustStore::MODULE] + $state);
+		} catch (\InvalidArgumentException) { return self::failure('invalid_request', 400); }
+		catch (\DomainException) { return self::failure('conflict', 409); }
+		catch (\Throwable) { return self::failure('unavailable', 503); }
+	}
+
+	private function target(): string {
+		$uid = $this->request->getParam('uid');
+		if (!is_string($uid) || $uid === '' || $this->request->getParam('module') !== DeckTrustStore::MODULE
+			|| $this->users->get($uid)?->getUID() !== $uid) {
+			throw new \InvalidArgumentException('Invalid target');
 		}
+		return $uid;
 	}
 
 	private static function failure(string $error, int $status): JSONResponse {

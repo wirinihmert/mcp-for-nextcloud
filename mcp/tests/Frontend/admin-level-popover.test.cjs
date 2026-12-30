@@ -96,7 +96,7 @@ function user(uid, grants, sources = {}, eligible = true) {
 const individualAllow = { source: 'individual_allow', groupIds: [] }
 const individualDeny = { source: 'individual_deny', groupIds: [] }
 
-function setup({ users, preview, commands, confirm = true } = {}) {
+function setup({ users, preview, commands, collaboration, confirm = true } = {}) {
 	const document = {
 		activeElement: null,
 		listeners: {},
@@ -118,7 +118,8 @@ function setup({ users, preview, commands, confirm = true } = {}) {
 		data: () => data,
 		labels: () => ({ modules: { files: 'Files', logs: 'Server log' }, operations: { read: 'read', edit: 'edit', create: 'create', move: 'move', restore: 'restore', share: 'share', link: 'public link' } }),
 		api: async (method, url, body) => {
-			calls.push({ method, url, body: plain(body) })
+			calls.push({ method, url, body: body === undefined ? undefined : plain(body) })
+			if (url.startsWith('/api/collaboration')) return collaboration(method, url, body)
 			if (url === '/api/grants/commands/preview') {
 				if (preview instanceof Error) throw preview
 				return preview ? preview(body) : { revision: REVISION, cells: [] }
@@ -140,7 +141,7 @@ function setup({ users, preview, commands, confirm = true } = {}) {
 		addEventListener: () => {},
 		confirm: (text) => { confirms.push(text); return confirm },
 	}
-	const context = { window, document, t: (app, text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => vars?.[key] ?? '{' + key + '}') }
+	const context = { window, document, URLSearchParams, t: (app, text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => vars?.[key] ?? '{' + key + '}') }
 	vm.runInNewContext(require('./AdminManifest.cjs').levelsSource(), context)
 	vm.runInNewContext(require('./AdminManifest.cjs').script('admin-level-popover.js'), context)
 	const trigger = new Element('button', document)
@@ -454,4 +455,63 @@ test('P2 focus: the popover is brought into view whole when it opens; its height
 	assert.equal(asked.length, opened + 1, 'opening "Operations" brings the taller popover back into view')
 	const css = fs.readFileSync(path.join(root, 'css/admin.css'), 'utf8')
 	assert.match(css, /\.mcp-popover \{[^}]*max-height: calc\(100vh - var\(--header-height, 50px\) - var\(--default-clickable-area, 34px\) - 24px\);[^}]*overflow-y: auto;[^}]*scroll-margin-block: calc\(var\(--default-clickable-area, 34px\) \+ 12px\) 8px;/s)
+})
+
+function deckSetup({ enabled = false, write = true, fail = false } = {}) {
+    const ana = user('ana', ['read'])
+    const ops = ['read', 'create', 'edit', 'move']
+    ana.appsEnabled.deck = true
+    ana.grants.deck = Object.fromEntries(ops.map(op => [op, op === 'read' || write]))
+    ana.origins.grants.deck = Object.fromEntries(ops.map(op => [op, { source: 'default', groupIds: [] }]))
+    let current = enabled
+    let revision = 'a'.repeat(64)
+    const kit = setup({users: [ana], collaboration: (method, url, body) => {
+        if (method === 'PUT') {
+            assert.deepEqual(plain(body), { uid: 'ana', module: 'deck', revision, enabled: !current })
+            if (fail) throw new Error('conflict')
+            current = body.enabled
+            revision = 'b'.repeat(64)
+        } else {
+            assert.equal(url, '/api/collaboration?uid=ana&module=deck')
+        }
+        return { uid: 'ana', module: 'deck', revision, enabled: current, state: current ? 'configured' : 'off' }
+    }})
+    kit.data.catalog = { ...kit.data.catalog, deck: ops }
+    kit.api.open(kit.trigger, 'ana', 'deck')
+    return kit
+}
+const checkbox = kit => kit.popover.all().find(node => node.dataset.focusKey === 'collaboration')
+test('Deck collaboration is off by default, saves independently and can be turned off', async () => {
+    const kit = deckSetup()
+    await tick()
+    assert.equal(checkbox(kit).checked, false)
+    assert.equal(checkbox(kit).disabled, false)
+    checkbox(kit).checked = true
+    await checkbox(kit).fire('change')
+    assert.equal(checkbox(kit).checked, true)
+    assert.equal(posts(kit).length, 0)
+    checkbox(kit).checked = false
+    await checkbox(kit).fire('change')
+    assert.equal(checkbox(kit).checked, false)
+    assert.equal(kit.calls.filter(call => call.method === 'PUT').length, 2)
+})
+test('Deck collaboration cannot be newly enabled without write rights, but can be revoked', async () => {
+    const off = deckSetup({write: false})
+    await tick()
+    assert.equal(checkbox(off).disabled, true)
+    const on = deckSetup({write: false, enabled: true})
+    await tick()
+    assert.equal(checkbox(on).disabled, false)
+    checkbox(on).checked = false
+    await checkbox(on).fire('change')
+    assert.equal(checkbox(on).disabled, true)
+})
+test('Deck collaboration reloads saved value after a rejected change', async () => {
+    const kit = deckSetup({fail: true})
+    await tick()
+    checkbox(kit).checked = true
+    await checkbox(kit).fire('change')
+    assert.equal(checkbox(kit).checked, false)
+    assert.equal(kit.errors.length, 1)
+    assert.equal(kit.calls.filter(call => call.method === 'GET' && call.url.startsWith('/api/collaboration')).length, 2)
 })

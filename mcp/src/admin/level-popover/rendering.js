@@ -99,6 +99,7 @@
 				const body = [title, closer, context.el('p', { className: 'mcp-popover-hint', textContent: hint }), context.moduleDenialButton(user, module, denied)]
 				if (!denied) body.push(context.operationsBlock(user, module, operations, true))
 				body.push(context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Saved when chosen. You can undo for 10 seconds.') }))
+				if (module === 'deck') body.push(context.collaborationBlock(user))
 				context.popover.replaceChildren(...body)
 				return
 			}
@@ -139,7 +140,35 @@
 				body.push(context.operationsBlock(user, module, operations))
 			}
 			body.push(context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Saved when chosen. You can undo for 10 seconds.') }))
+			if (module === 'deck') body.push(context.collaborationBlock(user))
 			context.popover.replaceChildren(...body)
+		}
+
+		/** A separate collaboration preference never changes the selected permission level. */
+		function collaborationBlock(user) {
+			const open = context.current
+			const state = open.collaboration
+			const valid = state && state.state !== 'invalid'
+			const hasWrite = !context.moduleDenied(user, 'deck') && !context.denyOnly(user, 'deck')
+				&& ['create', 'edit', 'move'].some(op => user.grants.deck?.[op] === true)
+			const control = context.el('input', { type: 'checkbox', id: 'mcp-collaboration-enabled',
+				checked: state?.enabled === true, disabled: open.saving || !valid || (!hasWrite && !state.enabled) })
+			control.dataset.focusKey = 'collaboration'
+			control.addEventListener('change', () => context.saveCollaboration(open, control.checked))
+			const block = context.el('div', { className: 'mcp-collaboration' }, [
+				context.el('h4', { textContent: t('mcp', 'Collaboration') }),
+				context.el('label', { htmlFor: 'mcp-collaboration-enabled', className: 'mcp-popover-choice' }, [
+					control, context.el('strong', { textContent: t('mcp', 'Trusted collaboration') }),
+				]),
+				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Simple card changes on permitted private boards can run without asking again. Critical and shared-board changes still require confirmation. This applies to every OAuth connection of this user.') }),
+			])
+			if (!valid) {
+				block.append(context.el('p', { className: 'mcp-popover-hint', textContent: open.collaborationError ? t('mcp', 'Could not load collaboration settings.') : state?.state === 'invalid' ? t('mcp', 'Invalid collaboration settings.') : t('mcp', 'Loading…') }))
+				if (open.collaborationError || state?.state === 'invalid') {
+					block.append(context.el('button', { type: 'button', disabled: open.saving, textContent: state?.state === 'invalid' ? t('mcp', 'Reset collaboration settings') : t('mcp', 'Retry'), onclick: () => state?.state === 'invalid' ? context.saveCollaboration(open, false) : context.loadCollaboration(open) }))
+				}
+			}
+			return block
 		}
 
 		/** Draw the module selection without inserting columns for unavailable apps. */
@@ -211,6 +240,6 @@
 			return details
 		}
 
-		Object.assign(context, { stateButton, findFocusKey, render, draw, drawPicker, moduleDenialButton, operationsBlock })
+		Object.assign(context, { collaborationBlock, stateButton, findFocusKey, render, draw, drawPicker, moduleDenialButton, operationsBlock })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

@@ -108,37 +108,6 @@ final class AdminPanelRenderingTest extends TestCase {
 					$newsStatus = '        <p id="mcp-news-compatibility" class="mcp-unsupported-app" role="status" hidden></p>';
 					$this->assertSame(1, substr_count($before, $matrixControls));
 					$before = str_replace($matrixControls, $newsStatus . "\n" . $matrixControls, $before);
-					// NC-MCP-04.03: only the reviewed trust editor follows the existing connection table.
-					$connectionsEnd = '            <tbody><tr><td colspan="5" class="mcp-empty">Loading…</td></tr></tbody>' . "\n        </table>\n";
-					$trustPanel = <<<'HTML'
-					        <section id="mcp-deck-trust" class="mcp-block" aria-labelledby="mcp-deck-trust-heading">
-					            <h3 id="mcp-deck-trust-heading">Deck trust mode</h3>
-					            <p class="settings-hint mcp-hint">Pilot: one OAuth connection, one owned and unshared Deck board. All other writes still require confirmation. Existing permissions and client approvals remain in force.</p>
-					            <p id="mcp-deck-trust-current" aria-live="polite">Loading…</p>
-					            <div class="mcp-toolbar">
-					                <button type="button" id="mcp-deck-trust-reload">Reload trust settings</button>
-					                <button type="button" id="mcp-deck-trust-disable" disabled>Disable trust mode</button>
-					            </div>
-					            <form id="mcp-deck-trust-form" hidden>
-					                <fieldset id="mcp-deck-trust-fields" disabled>
-					                    <legend>Configure selected connection</legend>
-					                    <p id="mcp-deck-trust-selection"></p>
-					                    <label for="mcp-deck-trust-board">Deck board ID</label>
-					                    <input type="number" id="mcp-deck-trust-board" min="1" max="9007199254740991" step="1" required aria-describedby="mcp-deck-trust-board-hint">
-					                    <p class="settings-hint mcp-hint" id="mcp-deck-trust-board-hint">Use the numeric board ID from the Deck URL. Ownership and sharing are checked on each write, not by opening the board as administrator.</p>
-					                    <div class="mcp-trust-operations">
-					                        <label><input type="checkbox" id="mcp-deck-trust-create"> Create cards</label>
-					                        <label><input type="checkbox" id="mcp-deck-trust-edit"> Edit card title and description</label>
-					                        <label><input type="checkbox" id="mcp-deck-trust-move"> Move cards within the board</label>
-					                    </div>
-					                    <button class="primary" type="submit" id="mcp-deck-trust-save" disabled>Save trust settings</button>
-					                </fieldset>
-					            </form>
-					            <p class="mcp-status" id="mcp-deck-trust-status" role="status" aria-live="polite"></p>
-					        </section>
-					HTML;
-					$this->assertSame(1, substr_count($before, $connectionsEnd));
-					$before = str_replace($connectionsEnd, $connectionsEnd . $trustPanel . "\n", $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

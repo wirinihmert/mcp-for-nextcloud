@@ -12,7 +12,7 @@ use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
 use OCA\Mcp\Modules\Deck\Integration\{DeckBoardAudience, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
-use OCA\Mcp\Modules\Deck\Trust\{DeckDirectWrites, DeckTrustRule, DeckTrustStore};
+use OCA\Mcp\Modules\Deck\Trust\{DeckDirectWrites, DeckTrustStore};
 use OCA\Mcp\Platform\Auth\ConnectionIdentity;
 use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -20,7 +20,7 @@ use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Tests\Unit\Tools\Deck\{DeckTestHelpers, DeckTestModule};
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\{IAppConfig, IURLGenerator, IUser, IUserManager};
+use OCP\{IConfig, IURLGenerator, IUser, IUserManager};
 use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -47,7 +47,8 @@ final class DeckTrustTest extends TestCase {
 	private \PHPUnit\Framework\MockObject\MockObject&DeckGatewayInterface $inner;
 	private ConnectionIdentity $identity;
 	private Card $stored;
-	private string $rule;
+	private bool $enabled = true;
+	private bool $invalid = false;
 	private string $owner = self::UID;
 	private int $board = 1;
 	private array $assignments = [];
@@ -59,15 +60,8 @@ final class DeckTrustTest extends TestCase {
 	private ?int $shareOnRead = null;
 	private ?int $regenerateOnRead = null;
 
-	/** @return array<string,mixed> */
-	private static function ruleData(): array {
-		return ['uid' => self::UID, 'clientId' => self::CLIENT, 'grantId' => 5, 'createdAt' => 123,
-			'boardId' => 1, 'tools' => array_keys(DeckTrustRule::OPERATIONS)];
-	}
-
 	protected function setUp(): void {
 		$this->identity = new ConnectionIdentity(self::UID, self::CLIENT, 5, 123);
-		$this->rule = json_encode(self::ruleData(), JSON_THROW_ON_ERROR);
 		$this->stored = $this->card(['id' => 7]);
 		$this->policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
 		foreach (GrantCatalog::CATALOG['deck'] as $operation) {
@@ -75,14 +69,15 @@ final class DeckTrustTest extends TestCase {
 		}
 		$this->audience = new DeckAudienceFixture($this);
 		$audience = $this->audience->audience();
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('hasKey')->with(DeckTrustStore::APP, DeckTrustStore::KEY, null)->willReturn(true);
-		$config->method('getValueString')->with(DeckTrustStore::APP, DeckTrustStore::KEY, '', false)->willReturnCallback(function (): string {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValueForUsers')->with(DeckTrustStore::APP, DeckTrustStore::KEY, [self::UID])->willReturnCallback(function (): array {
 			$this->configReads++;
 			if ($this->configReads === $this->shareOnRead) { $this->audience->acls = [new Acl(['type' => Acl::PERMISSION_TYPE_USER, 'participant' => 'bob'])]; }
-			return json_encode(['version' => 1, 'generation' => str_repeat($this->configReads === $this->regenerateOnRead ? 'b' : 'a', 32),
-				'rule' => $this->configReads === $this->revokeOnRead || $this->rule === '' ? null : json_decode($this->rule, true)], JSON_THROW_ON_ERROR);
+			return [self::UID => $this->invalid ? '{"version":1}' : json_encode(['version' => 2,
+				'generation' => str_repeat($this->configReads === $this->regenerateOnRead ? 'b' : 'a', 32),
+				'enabled' => $this->configReads !== $this->revokeOnRead && $this->enabled], JSON_THROW_ON_ERROR)];
 		});
+
 		$container = $this->createMock(ContainerInterface::class);
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message): void {
@@ -93,7 +88,7 @@ final class DeckTrustTest extends TestCase {
 				$this->auditCount++;
 			}
 		});
-		$direct = new DeckDirectWrites(new DeckTrustStore($config, $this->createMock(ILockingProvider::class)), $container, $logger);
+		$direct = new DeckDirectWrites(new DeckTrustStore($config, $this->createMock(\OCP\Config\IUserConfig::class), $this->createMock(ILockingProvider::class)), $container, $logger);
 		$parents = $this->createMock(ParentBoards::class);
 		$parents->method('ofStack')->willReturnCallback(static fn (string $uid, int $id): int => $id === 20 ? 2 : 1);
 		$parents->method('ofCard')->willReturnCallback(fn (): int => $this->board);
@@ -163,9 +158,9 @@ final class DeckTrustTest extends TestCase {
 
 	/** @return iterable<string,array{string}> */
 	public static function declinedScenarios(): iterable {
-		foreach (['disabled', 'invalid config', 'other grant', 'other client', 'other uid', 'new consent', 'no OAuth',
-			'wrong board', 'shared board', 'foreign owner', 'ACL failure', 'labels', 'assignees', 'deadline',
-			'stale edit', 'missing version', 'assigned card', 'cross-board move', 'changed source', 'explicit order', 'unlisted action'] as $case) {
+		foreach (['disabled', 'invalid config', 'other uid', 'no OAuth',
+			'shared board', 'foreign owner', 'ACL failure', 'labels', 'assignees', 'deadline',
+			'stale edit', 'missing version', 'assigned card', 'cross-board move', 'changed source', 'explicit order'] as $case) {
 			yield $case => [$case];
 		}
 	}
@@ -176,14 +171,10 @@ final class DeckTrustTest extends TestCase {
 		$args = self::CREATE + self::MODE;
 		$identity = $this->identity;
 		switch ($case) {
-			case 'disabled': $this->rule = ''; break;
-			case 'invalid config': $this->rule = '{"boardId":1}'; break;
-			case 'other grant': $identity = new ConnectionIdentity(self::UID, self::CLIENT, 8, 123); break;
-			case 'other client': $identity = new ConnectionIdentity(self::UID, 'different', 5, 123); break;
+			case 'disabled': $this->enabled = false; break;
+			case 'invalid config': $this->invalid = true; break;
 			case 'other uid': $identity = new ConnectionIdentity('bob', self::CLIENT, 5, 123); break;
-			case 'new consent': $identity = new ConnectionIdentity(self::UID, self::CLIENT, 5, 124); break;
 			case 'no OAuth': $identity = null; break;
-			case 'wrong board': $args['stackId'] = 20; break;
 			case 'shared board': $this->audience->acls = [new Acl(['type' => Acl::PERMISSION_TYPE_GROUP, 'participant' => 'board'])]; break;
 			case 'foreign owner': $this->owner = 'pedro'; break;
 			case 'ACL failure': $this->audience->refused = true; break;
@@ -196,10 +187,17 @@ final class DeckTrustTest extends TestCase {
 			case 'cross-board move': $tool = 'deck_move_card'; $args = array_replace(self::MOVE, ['stackId' => 20]) + self::MODE; break;
 			case 'changed source': $tool = 'deck_move_card'; $args = array_replace(self::MOVE, ['expectedStackId' => 11]) + self::MODE; break;
 			case 'explicit order': $tool = 'deck_move_card'; $args = self::MOVE + self::MODE + ['order' => 0]; break;
-			case 'unlisted action': $this->rule = json_encode(array_replace(self::ruleData(), ['tools' => ['deck_edit_card']]), JSON_THROW_ON_ERROR); break;
 		}
 		$result = $this->registry->call($tool, $args, self::UID, connection: $identity);
 		$this->noEffect($result);
+	}
+
+	public function testNewGrantAndClientCanUseAnotherPermittedPrivateBoard(): void {
+		$identity = new ConnectionIdentity(self::UID, 'new-client', 8, 456);
+		$result = $this->registry->call('deck_create_card', ['stackId' => 20, 'title' => 'Another board'] + self::MODE, self::UID, connection: $identity);
+		$this->success($result);
+		self::assertSame('direct', $this->payload($result)['authorizationMode']);
+		self::assertSame(['create'], $this->effects);
 	}
 
 	public function testPermissionDenialRemainsEffective(): void {

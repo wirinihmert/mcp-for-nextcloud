@@ -1652,8 +1652,7 @@ body[data-themes*="dark"] #mcp-admin {
 }
 
 /* Deck standing authorization: use native form controls, keep the operations legible on narrow screens. */
-[id="mcp-deck-trust-fields"] { border: 0; padding: 0; margin-top: 12px; min-width: 0; }
-[id="mcp-deck-trust-board"] { width: 10em; max-width: 100%; }
-[id="mcp-deck-trust"] .mcp-trust-operations { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
-[id="mcp-deck-trust-current"], [id="mcp-deck-trust-selection"] { overflow-wrap: break-word; }
 [id="mcp-connections"][data-scope="admin"] .mcp-actions { white-space: normal; }
+
+.mcp-collaboration { border-top: 1px solid var(--color-border); margin-top: 12px; padding-top: 8px; }
+.mcp-collaboration h4 { margin: 0 0 8px; }

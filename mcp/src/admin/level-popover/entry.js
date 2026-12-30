@@ -57,6 +57,7 @@
 			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input')
 				|| context.popover.querySelector('select') || context.findFocusKey(context.popover, 'module-denial') || context.popover.querySelector('button'))?.focus()
 			if (loading) context.loadInherited(context.current)
+			if (module === 'deck') context.loadCollaboration(context.current)
 		}
 
 		/** Opens the existing popover with a module selection for either matrix view. */

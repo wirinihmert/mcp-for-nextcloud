@@ -23,26 +23,14 @@ final class ExtractedBlocksTest extends TestCase {
 	private const SCOPE = '2d5c38b3f92648366d7decae44e9151022927649376a9cce4cd36114cf034054';
 
 	/**
-	 * The shared fragment adds only the approved admin-only trust action and otherwise retains the original IIFE.
+	 * The shared fragment now once again retains the original IIFE.
 	 *
 	 * @return void
 	 */
 	public function testTheSharedFragmentExecutesTheOriginalConnectionsBlock(): void {
 		$lines = $this->lines('src/shared/connections.js');
-		$this->assertCount(260, $lines);
-		$source = implode('', $lines);
-		$approved = <<<'JS'
-						const trust = window.OCA?.Mcp?.Admin?.deckTrust?.editor
-						if (trust) {
-							const configure = el('button', { type: 'button', textContent: t('mcp', 'Deck trust mode'), onclick: () => trust.select(connection) })
-							configure.setAttribute('aria-label', t('mcp', 'Configure Deck trust for {user} through {client}', { user: connection.displayName, client }, undefined, PLAIN_TEXT))
-							actions.append(' ', configure)
-						}
-		JS;
-		$approved .= "\n";
-		$this->assertSame(1, substr_count($source, $approved));
-		$before = explode("\n", str_replace($approved, '', $source));
-		$this->assertSame(self::CONNECTIONS, hash('sha256', implode("\n", array_slice($before, 12))));
+		$this->assertCount(254, $lines);
+		$this->assertSame(self::CONNECTIONS, hash('sha256', implode('', array_slice($lines, 12))));
 	}
 
 	/**

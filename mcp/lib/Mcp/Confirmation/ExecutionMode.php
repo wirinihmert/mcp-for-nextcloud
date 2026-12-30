@@ -18,7 +18,7 @@ final class ExecutionMode {
 		return [
 			'type' => 'string',
 			'enum' => [self::DIRECT],
-			'description' => 'Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this OAuth connection and board. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result.',
+			'description' => 'Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result.',
 		];
 	}
 

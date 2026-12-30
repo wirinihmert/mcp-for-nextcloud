@@ -53,7 +53,7 @@ final class ApplicationRegistrationTest extends TestCase {
 		];
 		$container = $this->createMock(ContainerInterface::class);
 		$services[\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class] = new \OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites(new \OCA\Mcp\Modules\Deck\Trust\DeckTrustStore(
-			$this->createMock(\OCP\IAppConfig::class), $this->createMock(\OCP\Lock\ILockingProvider::class)), $container, new \Psr\Log\NullLogger());
+			$this->createMock(\OCP\IConfig::class), $this->createMock(\OCP\Config\IUserConfig::class), $this->createMock(\OCP\Lock\ILockingProvider::class)), $container, new \Psr\Log\NullLogger());
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): object => $services[$id] ?? throw new \RuntimeException('unexpected service ' . $id),
 		);

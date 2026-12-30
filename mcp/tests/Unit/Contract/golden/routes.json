@@ -248,13 +248,13 @@
         },
         {
             "name": "deck_trust#show",
-            "url": "/api/deck-trust",
+            "url": "/api/collaboration",
             "verb": "GET",
             "resolves": "DeckTrustController::show"
         },
         {
             "name": "deck_trust#update",
-            "url": "/api/deck-trust",
+            "url": "/api/collaboration",
             "verb": "PUT",
             "resolves": "DeckTrustController::update"
         },

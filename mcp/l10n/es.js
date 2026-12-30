@@ -1,6 +1,13 @@
 OC.L10N.register(
     "mcp",
     {
+    "Collaboration" : "Colaboración",
+    "Trusted collaboration" : "Colaboración de confianza",
+    "Simple card changes on permitted private boards can run without asking again. Critical and shared-board changes still require confirmation. This applies to every OAuth connection of this user." : "Los cambios simples de tarjetas en tableros privados permitidos pueden ejecutarse sin volver a preguntar. Los cambios críticos y en tableros compartidos requieren confirmación. Se aplica a todas las conexiones OAuth de este usuario.",
+    "Could not load collaboration settings." : "No se pudo cargar la configuración de colaboración.",
+    "Invalid collaboration settings." : "Configuración de colaboración no válida.",
+    "Reset collaboration settings" : "Restablecer configuración de colaboración",
+    "Could not verify the collaboration change. Reloading saved settings." : "No se pudo verificar el cambio. Recargando la configuración guardada.",
     "Deck trust mode" : "Modo de confianza de Deck",
     "Pilot: one OAuth connection, one owned and unshared Deck board. All other writes still require confirmation. Existing permissions and client approvals remain in force." : "Piloto: una conexión OAuth y un tablero de Deck propio y no compartido. Todas las demás operaciones de escritura siguen requiriendo confirmación. Los permisos existentes y las aprobaciones del cliente siguen vigentes.",
     "Reload trust settings" : "Recargar configuración de confianza",

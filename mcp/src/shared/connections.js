@@ -174,12 +174,6 @@
 				? t('mcp', 'Revoke {client} for {user}', { client, user: connection.displayName }, undefined, PLAIN_TEXT)
 				: t('mcp', 'Revoke {client}', { client }, undefined, PLAIN_TEXT))
 			if (admin) {
-				const trust = window.OCA?.Mcp?.Admin?.deckTrust?.editor
-				if (trust) {
-					const configure = el('button', { type: 'button', textContent: t('mcp', 'Deck trust mode'), onclick: () => trust.select(connection) })
-					configure.setAttribute('aria-label', t('mcp', 'Configure Deck trust for {user} through {client}', { user: connection.displayName, client }, undefined, PLAIN_TEXT))
-					actions.append(' ', configure)
-				}
 				const all = el('button', {
 					type: 'button',
 					textContent: t('mcp', 'Revoke all of this user'),

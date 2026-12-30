@@ -1,4 +1,11 @@
 { "translations": {
+    "Collaboration" : "Colaboração",
+    "Trusted collaboration" : "Colaboração de confiança",
+    "Simple card changes on permitted private boards can run without asking again. Critical and shared-board changes still require confirmation. This applies to every OAuth connection of this user." : "Alterações simples em cartões de quadros privados permitidos podem ser executadas sem perguntar novamente. Alterações críticas e em quadros compartilhados exigem confirmação. Isso se aplica a todas as conexões OAuth deste usuário.",
+    "Could not load collaboration settings." : "Não foi possível carregar as configurações de colaboração.",
+    "Invalid collaboration settings." : "Configurações de colaboração inválidas.",
+    "Reset collaboration settings" : "Redefinir configurações de colaboração",
+    "Could not verify the collaboration change. Reloading saved settings." : "Não foi possível verificar a alteração. Recarregando as configurações salvas.",
     "Deck trust mode" : "Modo de confiança do Deck",
     "Pilot: one OAuth connection, one owned and unshared Deck board. All other writes still require confirmation. Existing permissions and client approvals remain in force." : "Piloto: uma conexão OAuth, um quadro Deck próprio e não compartilhado. Todas as outras operações de escrita ainda exigem confirmação. As permissões existentes e as aprovações do cliente continuam válidas.",
     "Reload trust settings" : "Recarregar configurações de confiança",

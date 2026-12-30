@@ -18,13 +18,15 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Pilot for one private, owned Deck board and one authenticated OAuth grant.
+ * Collaboration on scoped private, owned Deck boards for an explicitly enabled user.
  * The ordinary scoped Deck gateway performs the effect. The request-local permit is checked again
  * there, after its normal scope and card protections. Native Deck APIs do not offer an atomic CAS.
  */
 final class DeckDirectWrites implements DirectWritePolicy {
 	private ?DeckTrustRule $active = null;
 	private string $revision = '';
+	private ?ConnectionIdentity $connection = null;
+	private ?int $board = null;
 	private string $tool = '';
 	private array $arguments = [];
 	private bool $effectStarted = false;
@@ -40,20 +42,22 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			|| !self::simpleArguments($tool, $arguments, $raw)) {
 			return null;
 		}
-		$current = $this->store->current();
+		$current = $this->store->current($userId);
 		$rule = $current['rule'] ?? null;
 		if ($rule === null || !$rule->allows($userId, $connection, $tool)) {
 			return null;
 		}
 		// Ineligible objects and unavailable facts take the existing preview path (which still checks rights).
 		try {
-			if (!$this->eligible($rule, $tool, $arguments)) {
+			if (($board = $this->eligible($rule, $tool, $arguments)) === null) {
 				return null;
 			}
 		} catch (\Throwable) {
 			return null;
 		}
 		$this->active = $rule;
+		$this->connection = $connection;
+		$this->board = $board;
 		$this->revision = $current['revision'];
 		$this->tool = $tool;
 		$this->arguments = $arguments;
@@ -76,6 +80,8 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			return $result;
 		} finally {
 			$this->active = null;
+			$this->connection = null;
+			$this->board = null;
 			$this->revision = '';
 			$this->tool = '';
 			$this->arguments = [];
@@ -100,18 +106,18 @@ final class DeckDirectWrites implements DirectWritePolicy {
 			return;
 		}
 		$args = $this->arguments;
-		if ($this->effectStarted || $this->tool !== $tool || $userId !== $rule->connection->userId
+		if ($this->effectStarted || $this->tool !== $tool || $userId !== $rule->uid
 			|| $cardId !== ($args['cardId'] ?? null) || ($tool !== 'deck_edit_card' && $stackId !== ($args['stackId'] ?? null))) {
 			throw self::refusal();
 		}
 		try {
-			$current = $this->store->current();
-			if ($current === null || $this->revision !== $current['revision'] || !$rule->matches($current['rule']) || !$this->eligible($rule, $tool, $args, $tool === 'deck_edit_card' ? $stackId : null)) {
+			$current = $this->store->current($userId);
+			if ($current === null || $this->revision !== $current['revision'] || !$current['rule']->allows($userId, $this->connection, $tool) || $this->eligible($rule, $tool, $args, $tool === 'deck_edit_card' ? $stackId : null) !== $this->board) {
 				throw self::refusal();
 			}
 			// Pre-effect audit, no card text, tokens or user-supplied payload. A failed audit refuses the write.
 			$this->logger->warning('WIR MCP Deck standing authorization: {tool} on board {board}, grant {grant}', [
-				'app' => 'mcp', 'tool' => $tool, 'board' => $rule->boardId, 'grant' => $rule->connection->grantId,
+				'app' => 'mcp', 'tool' => $tool, 'board' => $this->board, 'grant' => $this->connection?->grantId,
 				'uid' => $userId, 'card' => $cardId, 'stack' => $stackId,
 			]);
 		} catch (\Throwable) {
@@ -144,41 +150,41 @@ final class DeckDirectWrites implements DirectWritePolicy {
 	 * Fresh native facts through the existing guarded gateway; also reject cards assigned to other users.
 	 * @param int|null $editStack Stack in the exact card object used by native whole-form update
 	 */
-	private function eligible(DeckTrustRule $rule, string $tool, array $args, ?int $editStack = null): bool {
-		$uid = $rule->connection->userId;
+	private function eligible(DeckTrustRule $rule, string $tool, array $args, ?int $editStack = null): ?int {
+		$uid = $rule->uid;
 		$gateway = $this->container->get(DeckGatewayInterface::class);
 		if (!$gateway instanceof ScopedDeckGateway || !$gateway->hasDirectGuard($this)) {
-			return false;
+			return null;
 		}
 		$parents = $this->container->get(ParentBoards::class);
 		$audience = $this->container->get(DeckBoardAudience::class);
-		$ownedPrivateStack = static function (int $stack) use ($uid, $rule, $gateway, $parents, $audience): bool {
-			return $parents->ofStack($uid, $stack) === $rule->boardId
-				&& ($gateway->stackOwnership($uid, $stack)['owner'] ?? null) === $uid
+		$ownedPrivateStack = static function (int $stack) use ($uid, $gateway, $parents, $audience): ?int {
+			$board = $parents->ofStack($uid, $stack);
+			return $board > 0 && ($gateway->stackOwnership($uid, $stack)['owner'] ?? null) === $uid
 				&& $audience->ofStack($uid, $stack) === []
-				&& $parents->ofStack($uid, $stack) === $rule->boardId;
+				&& $parents->ofStack($uid, $stack) === $board ? $board : null;
 		};
-		if ($tool !== 'deck_edit_card' && !$ownedPrivateStack($args['stackId'])) {
-			return false;
+		$destination = $tool === 'deck_edit_card' ? null : $ownedPrivateStack($args['stackId']);
+		if ($tool !== 'deck_edit_card' && $destination === null) {
+			return null;
 		}
 		if ($tool === 'deck_create_card') {
-			return true;
+			return $destination;
 		}
 		$id = $args['cardId'];
-		// Scoped ownership checks EDIT and item protection before reading the card.
-		if (($gateway->cardOwnership($uid, $id)['owner'] ?? null) !== $uid
-			|| $gateway->cardBoardId($uid, $id) !== $rule->boardId) {
-			return false;
+		if (($gateway->cardOwnership($uid, $id)['owner'] ?? null) !== $uid) {
+			return null;
 		}
+		$board = $gateway->cardBoardId($uid, $id);
 		$card = $gateway->cardState($uid, $id);
 		$stack = (int)$card->getStackId();
-		if ((int)$card->getDeletedAt() !== 0 || $card->getArchived() || (int)$card->getLastModified() !== $args['lastModified']
+		if ($board === null || (int)$card->getDeletedAt() !== 0 || $card->getArchived() || (int)$card->getLastModified() !== $args['lastModified']
 			|| ($editStack !== null && $editStack !== $stack)
-			|| ($tool === 'deck_move_card' && $args['expectedStackId'] !== $stack) || !$ownedPrivateStack($stack)) {
-			return false;
+			|| ($tool === 'deck_move_card' && ($args['expectedStackId'] !== $stack || $destination !== $board))
+			|| $ownedPrivateStack($stack) !== $board || $gateway->cardAssignments($uid, $id) !== []) {
+			return null;
 		}
-		// Any assignment (including one left from before unsharing) stays in the normal confirmation flow.
-		return $gateway->cardAssignments($uid, $id) === [];
+		return $board;
 	}
 
 	private static function refusal(): DeckRefusalException {
