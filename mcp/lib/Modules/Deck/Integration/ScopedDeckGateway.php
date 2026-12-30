@@ -35,6 +35,13 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		return $this->directWrites === $guard;
 	}
 
+	/** @param string $tool Handler name. @param string $uid Actor. @param array<string,mixed> $arguments Validated handler input.
+	 * @return bool Narrow server-only exception to the conversational shared-board confirmation.
+	 */
+	public function permitsDirectShared(string $tool, string $uid, array $arguments): bool {
+		return $this->directWrites?->permitsShared($tool, $uid, $arguments) === true;
+	}
+
 	/** {@inheritDoc} */
 	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected, ?CardProtectionSnapshot $protection = null): void {
 		$this->directWrites?->denyOtherEffect();

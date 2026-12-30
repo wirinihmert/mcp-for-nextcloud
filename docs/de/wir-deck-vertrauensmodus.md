@@ -27,7 +27,9 @@ Kartenschutz und native Zugangskontrollen bleiben unverändert.
 
 ## Geltungsbereich des Deck-Piloten
 
-Direkt möglich sind auf allen zulässigen eigenen, nicht geteilten Boards:
+Direkt möglich sind auf allen durch MCP-Ressourcenscope, Ausschlüsse und native
+Deck-Schreibrechte zugelassenen Boards: eigenen privaten, eigenen geteilten und
+empfangenen Boards. Es gibt keine eigene Board-Vertrauensliste.
 
 | Werkzeug | Direkt zugelassene Argumente außer execution_mode |
 |---|---|
@@ -36,9 +38,22 @@ Direkt möglich sind auf allen zulässigen eigenen, nicht geteilten Boards:
 | deck_move_card | cardId, stackId (Ziel), expectedStackId (Quelle), aktuelles lastModified |
 
 Fristen, explizite Reihenfolge, Label- und Zuweisungsoperationen, archivierte oder
-gelöschte Karten, Karten mit bestehenden Zuweisungen, geteilte oder fremde Boards,
-boardübergreifende Verschiebungen, Löschungen und alle übrigen Werkzeuge bleiben im
-regulären Bestätigungsablauf. Die Einstellung ändert keine Berechtigungen.
+gelöschte Karten, Karten mit bestehenden Zuweisungen, boardübergreifende Verschiebungen,
+Verschiebungen zwischen einer Erledigt-Spalte und einer anderen Liste, Löschungen
+und alle übrigen Werkzeuge bleiben im regulären Bestätigungsablauf. Die Einstellung
+ändert keine Berechtigungen. Eine nur lesend freigegebene Karte oder Liste ist nicht
+beschreibbar. Auch bei bestätigten Aufrufen werden unzulässige Ressourcen abgelehnt.
+
+Bei einem regulären, nicht direkt zugelassenen Schreibaufruf auf einem empfangenen
+Board gilt weiterhin die eigenständige Rückfrage `confirm_shared`. Der Server lässt
+nur den konkreten, aktuell zugelassenen direkten Aufruf durch dieses Gate, ohne
+künstlich ein Bestätigungsargument zu setzen. Geteilte Inhalte bleiben für ihre
+berechtigten Empfänger sichtbar, auch wenn sie in einer direkten Operation entstehen.
+
+Deck sortiert beim Verschieben alle aktiven Karten in der Zielliste neu. Sind durch
+die vorhandene Kartenschutzkonfiguration Karten dieser Liste geschützt, wird die
+Verschiebung bei einem betroffenen Kartenschutz generell abgelehnt (auch bei explizit
+bestätigten Aufrufen). Die generische Ablehnung nennt keine geschützte Karte.
 Dateien, Kontakte und andere Module werden erst nach eigener Implementierung und
 Abnahme für vertrauensvolle Zusammenarbeit angeboten.
 
@@ -61,7 +76,7 @@ client-eigene Genehmigungsentscheidung bleibt unverändert. Kein Schreibtool wir
 als lesend gekennzeichnet.
 
 Die tatsächliche Ausführung prüft unmittelbar vor dem nativen Aufruf die Freigabe,
-Revision, Board, Kartenstatus und Argumente erneut; bei einer zweiten oder
+Revision, Board, Karten-/Listenstatus und Argumente erneut; bei einer zweiten oder
 abweichenden Schreiboperation wird der Effekt abgelehnt. Die tatsächliche
 OAuth-Grant-ID wird im Audit protokolliert, aber nicht mit der Freigabe verglichen.
 Eine erfolgreiche direkte Quittung enthält authorizationMode: "direct".
@@ -72,10 +87,15 @@ Bei unklaren Ergebnissen den Ist-Zustand prüfen, nicht automatisch wiederholen.
 - Vollständige PHP-/Frontend-/Package- und Regressionstests der bestehenden CI.
 - In einer kontrollierten Umgebung: Häkchen aus -> Vorschau, Häkchen an -> Karte
   anlegen, bearbeiten und innerhalb eines Boards verschieben.
-- Zweites zulässiges privates Board und neuer gültiger OAuth-Grant desselben
+- Zweites zulässiges Board und neuer gültiger OAuth-Grant desselben
   Benutzers: direkte Ausführung ohne neue Einstellung.
-- Anderer Benutzer, ausgeschlossene/unerlaubte Boards, fehlende Schreibrechte,
-  geteilte Boards, deaktivierte Einstellung: kein direkter Effekt.
+- Eigenes geteiltes und empfangenes beschreibbares Board: direkte Ausführung.
+  Empfangenes nur lesbares Board, anderer Benutzer ohne Vertrauen, ausgeschlossene
+  oder nicht zugelassene Boards und deaktivierte Einstellung: kein direkter Effekt.
+- Verschiebung in/aus einer Erledigt-Spalte: Bestätigung; geschützte Zielnachbarkarten:
+  generische Ablehnung ohne native Sortierung, auch bei expliziter Reihenfolge.
+- Gruppen- und Teamfreigaben: dieselben nativen EDIT-Prüfungen; in der Zielversion
+  mit realen Freigaben separat durchprüfen.
 - Widerruf, fehlerhafte Konfiguration, gleichzeitige Verwaltungsänderung und
   fehlgeschlagener Audit: sicherer Abbruch bzw. Vorschau.
 - RC2-Rollback: Die V2-Einstellung wird nicht ausgewertet; die RC2-Regel ist separat
@@ -84,5 +104,8 @@ Bei unklaren Ergebnissen den Ist-Zustand prüfen, nicht automatisch wiederholen.
 Native Deck-APIs stellen keine atomare Compare-and-Swap-Operation über Rechte,
 Freigaben und Kartenstatus bereit. Gleichzeitige native Änderungen zwischen der
 letzten Prüfung und dem Schreibaufruf sind daher nicht vollständig ausgeschlossen.
+Dies gilt auch für den Kartenschutz bei nativer Sortierung. Die Zeitmarke
+`lastModified` hat nur Sekundenauflösung; sie ist kein atomarer Versionszähler.
+Die bestehende Ressourcenrichtlinie bleibt eine Momentaufnahme je MCP-Aufruf.
 Die bestehende Bestätigung über confirm ist eine Client-Konvention und kein
 unabhängiger Nachweis einer menschlichen Freigabe.

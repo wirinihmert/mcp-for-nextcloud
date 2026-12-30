@@ -1,7 +1,7 @@
 { "translations": {
     "Collaboration" : "Colaboração",
     "Trusted collaboration" : "Colaboração de confiança",
-    "Simple card changes on permitted private boards can run without asking again. Critical and shared-board changes still require confirmation. This applies to every OAuth connection of this user." : "Alterações simples em cartões de quadros privados permitidos podem ser executadas sem perguntar novamente. Alterações críticas e em quadros compartilhados exigem confirmação. Isso se aplica a todas as conexões OAuth deste usuário.",
+    "Simple card changes on permitted boards, including shared boards, can run without asking again. Critical changes still require confirmation. This applies to every OAuth connection of this user." : "Alterações simples em cartões de quadros permitidos, inclusive compartilhados, podem ser executadas sem perguntar novamente. Alterações críticas exigem confirmação. Isso se aplica a todas as conexões OAuth deste usuário.",
     "Could not load collaboration settings." : "Não foi possível carregar as configurações de colaboração.",
     "Invalid collaboration settings." : "Configurações de colaboração inválidas.",
     "Reset collaboration settings" : "Redefinir configurações de colaboração",

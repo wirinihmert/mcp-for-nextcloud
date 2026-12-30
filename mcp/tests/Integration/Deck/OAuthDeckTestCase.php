@@ -15,7 +15,7 @@ use OCP\Server;
 
 /** Own OAuth/native Deck owners per scene, with independent cleanup attempts that preserve the original failure. */
 abstract class OAuthDeckTestCase extends OAuthAccountTestCase {
-	/** @param Closure(McpClient,array<string,mixed>,array<string,mixed>,Closure():array):void $work HTTP client, owned/private ledgers and native snapshot. @return void Native actors never execute MCP or issue an access token. */
+	/** @param Closure(McpClient,array<string,mixed>,array<string,mixed>,Closure():array,OAuthConsentSession):void $work HTTP client, owned/private ledgers and native snapshot. @return void Native actors never execute MCP or issue an access token. */
 	protected function withDeck(Closure $work): void {
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
 		$other = null;
@@ -27,7 +27,7 @@ abstract class OAuthDeckTestCase extends OAuthAccountTestCase {
 			$own = DeckFixture::run($this->uid, 'oauth-owned-seed', ['shareWith' => $other->getUID()]);
 			$foreign = DeckFixture::run($other->getUID(), 'oauth-owned-seed');
 			$native = fn (): array => [DeckFixture::run($this->uid, 'oauth-owned-snapshot'), DeckFixture::run($other->getUID(), 'oauth-owned-snapshot')];
-			$work($client, $own, $foreign, $native);
+			$work($client, $own, $foreign, $native, $session);
 		} catch (\Throwable $error) {
 			$failure = $error;
 			throw $error;

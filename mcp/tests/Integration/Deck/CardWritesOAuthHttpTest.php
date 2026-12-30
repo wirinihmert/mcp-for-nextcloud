@@ -15,6 +15,74 @@ use PHPUnit\Framework\Attributes\Group;
 /** Four card writes, with fresh native content/identity/trash and private-owner observations. */
 #[Group('deck')]
 final class CardWritesOAuthHttpTest extends OAuthDeckTestCase {
+	/** Real HTTP OAuth and native state: a received editable board is not a separate trust scope. */
+	public function testDirectCollaborationOnOwnedSharedAndReceivedBoards(): void {
+		$this->withDeck(function ($client, array $f, array $foreign, \Closure $native, \OCA\Mcp\Tests\Integration\Support\OAuthConsentSession $session): void {
+			$policy = Server::get(GrantPolicy::class);
+			foreach (['create', 'edit', 'move'] as $operation) {
+				$policy->setGrant($this->uid, 'deck', $operation, true);
+			}
+			$config = Server::get(\OCP\IConfig::class);
+			$key = \OCA\Mcp\Modules\Deck\Trust\DeckTrustStore::KEY;
+			$other = (string)$native()[1]['boards'][$foreign['boardId']]['owner'];
+			$mode = ['execution_mode' => 'direct'];
+			$create = ['stackId' => $foreign['stackId'], 'title' => 'Direct received board'];
+			try {
+				// Disposable account: no dependency on the administrative actor's cookie session or lock backend.
+				$config->setUserValue($this->uid, 'mcp', $key, json_encode(['version' => 2,
+					'generation' => bin2hex(random_bytes(16)), 'enabled' => true], JSON_THROW_ON_ERROR));
+				$before = $native();
+				OAuthRefusal::tool($client->tool('deck_create_card', $create + $mode));
+				self::assertSame($before, $native());
+				$readOnly = DeckFixture::run($other, 'oauth-owned-scope-seed', ['boardId' => $foreign['emptyBoardId']]);
+				DeckFixture::run($other, 'oauth-owned-share-read', ['boardId' => $readOnly['boardId'], 'with' => $this->uid]);
+				$before = $native();
+				OAuthRefusal::tool($client->tool('deck_create_card', ['stackId' => $readOnly['stackId'], 'title' => 'Must not write'] + $mode));
+				self::assertSame($before, $native());
+				DeckFixture::run($this->uid, 'oauth-owned-share-read', ['boardId' => $f['boardId'], 'with' => $other]);
+				DeckFixture::run($other, 'oauth-owned-share-edit', ['boardId' => $foreign['boardId'], 'with' => $this->uid]);
+				$own = $client->tool('deck_create_card', ['stackId' => $f['stackId'], 'title' => 'Direct shared own board'] + $mode);
+				self::assertTrue($own->ok());
+				self::assertSame('direct', $own->json()['authorizationMode'] ?? null);
+				$received = $client->tool('deck_create_card', $create + $mode);
+				self::assertTrue($received->ok());
+				self::assertSame('direct', $received->json()['authorizationMode'] ?? null);
+				$id = (int)$received->json()['id'];
+				$card = $native()[1]['cards'][$id];
+				self::assertSame($this->uid, $card['owner']);
+				// Obtain another real OAuth grant without changing the user collaboration setting.
+				$connectionIds = function () use ($session): array {
+					$reply = $session->request('GET', \OCA\Mcp\Tests\Integration\Support\Http::BASE . '/index.php/apps/mcp/api/my/connections',
+						null, ['requesttoken: ' . $session->csrf()]);
+					self::assertSame(200, $reply['status']);
+					return array_column(json_decode($reply['body'], true, flags: JSON_THROW_ON_ERROR)['connections'], 'id');
+				};
+				$firstIds = $connectionIds();
+				$second = $session->mcp($session->reauthorize());
+				self::assertCount(1, array_diff($connectionIds(), $firstIds));
+				$edited = $second->tool('deck_edit_card', ['cardId' => $id,
+					'description' => 'Direct title and text', 'lastModified' => (int)$card['last_modified']] + $mode);
+				self::assertTrue($edited->ok());
+				self::assertSame('direct', $edited->json()['authorizationMode'] ?? null);
+				$card = $native()[1]['cards'][$id];
+				self::assertSame('Direct title and text', $card['description']);
+				$moved = $second->tool('deck_move_card', ['cardId' => $id, 'stackId' => $foreign['targetStackId'],
+					'expectedStackId' => $foreign['stackId'], 'lastModified' => (int)$card['last_modified']] + $mode);
+				self::assertTrue($moved->ok());
+				self::assertSame('direct', $moved->json()['authorizationMode'] ?? null);
+				self::assertSame((int)$foreign['targetStackId'], (int)$native()[1]['cards'][$id]['stack_id']);
+				$config->deleteUserValue($this->uid, 'mcp', $key);
+				$before = $native();
+				$plan = $second->tool('deck_create_card', $create + $mode);
+				self::assertTrue($plan->ok());
+				self::assertTrue($plan->structured()['requiresConfirmation'] ?? false);
+				self::assertSame($before, $native());
+			} finally {
+				$config->deleteUserValue($this->uid, 'mcp', $key);
+			}
+		});
+	}
+
 	/** @return void Create, edit, move and delete remain distinct confirmed effects, with stale/foreign refusals. */
 	public function testOAuthCardLifecycleRetainsIdentityAndUnrelatedNativeRelations(): void {
 		$this->withDeck(function ($client, array $f, array $foreign, \Closure $native): void {

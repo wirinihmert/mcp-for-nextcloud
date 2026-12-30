@@ -5292,7 +5292,7 @@
 				context.el('label', { htmlFor: 'mcp-collaboration-enabled', className: 'mcp-popover-choice' }, [
 					control, context.el('strong', { textContent: t('mcp', 'Trusted collaboration') }),
 				]),
-				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Simple card changes on permitted private boards can run without asking again. Critical and shared-board changes still require confirmation. This applies to every OAuth connection of this user.') }),
+				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Simple card changes on permitted boards, including shared boards, can run without asking again. Critical changes still require confirmation. This applies to every OAuth connection of this user.') }),
 			])
 			if (!valid) {
 				block.append(context.el('p', { className: 'mcp-popover-hint', textContent: open.collaborationError ? t('mcp', 'Could not load collaboration settings.') : state?.state === 'invalid' ? t('mcp', 'Invalid collaboration settings.') : t('mcp', 'Loading…') }))

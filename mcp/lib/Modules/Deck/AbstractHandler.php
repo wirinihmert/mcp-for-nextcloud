@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Deck\Failures\DeckConflictException;
 use OCA\Mcp\Modules\Deck\Integration\DeckErrors;
 use OCA\Mcp\Modules\Deck\Integration\DeckFailureLog;
-use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
+use OCA\Mcp\Modules\Deck\Integration\{DeckGatewayInterface, ScopedDeckGateway};
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Failures\DeckResult;
 use OCA\Mcp\Modules\Deck\Failures\DeckSessionException;
@@ -218,7 +218,8 @@ abstract class AbstractHandler {
 	 * A board owned by somebody else is written only when the call repeats with
 	 * `confirm_shared: true`; otherwise the payload below is returned as a normal, non-error
 	 * result, so the agent can read it, ask the user and call the tool again. The caller's own
-	 * board never needs the flag.
+	 * board never needs the flag. A narrowly admitted direct operation uses its server-side request-local
+	 * permit, not a synthesized client confirmation. All other calls keep the ordinary shared gate.
 	 *
 	 * @param array<string, mixed> $arguments Arguments of the call, read for `confirm_shared`.
 	 * @param string $userId UID of the authenticated caller.
@@ -226,7 +227,8 @@ abstract class AbstractHandler {
 	 * @return array<string, mixed>|null Payload to answer with instead of writing, or null to proceed.
 	 */
 	protected function confirmShared(array $arguments, string $userId, array $ownership): ?array {
-		if ($ownership['owner'] === $userId || ($arguments['confirm_shared'] ?? null) === true) {
+		if ($ownership['owner'] === $userId || ($arguments['confirm_shared'] ?? null) === true
+			|| ($this->gateway instanceof ScopedDeckGateway && $this->gateway->permitsDirectShared($this->toolName(), $userId, $arguments))) {
 			return null;
 		}
 

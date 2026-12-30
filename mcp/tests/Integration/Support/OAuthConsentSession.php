@@ -96,11 +96,22 @@ final class OAuthConsentSession {
 		$service = Server::get(OAuthClientsService::class);
 		$service->update(Server::get(PolicyStateMapper::class)->state()['revision'], null, null,
 			[...$this->saved, ['name' => 'Mistral HTTP proof', 'enabled' => true, 'redirectUris' => ['https://chat.mistral.ai/oauth/callback']]]);
-		$redirect = 'https://chat.mistral.ai/oauth/callback';
 		$client = array_values(array_filter(CustomClient::clients(Server::get(OAuthClientsMapper::class)), static fn (array $c): bool => $c['name'] === 'Mistral HTTP proof'))[0];
+		return $this->authorizeClient(CustomClient::clientId($client['id']));
+	}
+
+	/** @return array<string,mixed> A fresh real consent/grant for the same registered fixture client. */
+	public function reauthorize(): array {
+		if ($this->client === '') { throw new \LogicException('Authorize a fixture client first'); }
+		return $this->authorizeClient($this->client);
+	}
+
+	/** @param string $clientId Registered public fixture client. @return array<string,mixed> Newly issued OAuth tokens. */
+	private function authorizeClient(string $clientId): array {
+		$redirect = 'https://chat.mistral.ai/oauth/callback';
 		$url = Http::BASE . '/index.php/apps/mcp/oauth/authorize';
 		$page = $this->request('GET', $url . '?' . http_build_query([
-			'client_id' => CustomClient::clientId($client['id']), 'redirect_uri' => $redirect,
+			'client_id' => $clientId, 'redirect_uri' => $redirect,
 			'response_type' => 'code', 'code_challenge_method' => 'S256', 'code_challenge' => $this->challenge,
 			'state' => 'mistral-proof', 'scope' => 'mcp',
 		]));
@@ -131,12 +142,12 @@ final class OAuthConsentSession {
 		$token = Http::request('POST', Http::BASE . '/index.php/apps/mcp/oauth/token',
 			['Content-Type: application/x-www-form-urlencoded'], http_build_query([
 				'grant_type' => 'authorization_code', 'code' => $query['code'], 'code_verifier' => $this->verifier,
-				'client_id' => CustomClient::clientId($client['id']), 'redirect_uri' => $redirect,
+				'client_id' => $clientId, 'redirect_uri' => $redirect,
 			]));
 		Assert::assertSame(200, $token['status'], 'OAuth token exchange must succeed');
 		$body = json_decode($token['body'], true, 512, JSON_THROW_ON_ERROR);
 		Assert::assertNotEmpty($body['access_token']);
-		$this->client = CustomClient::clientId($client['id']);
+		$this->client = $clientId;
 		$this->csrf = $fields['requesttoken'];
 		$this->post = $post;
 		$this->authorizeUrl = $url;

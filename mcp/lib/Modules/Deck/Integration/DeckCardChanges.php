@@ -165,10 +165,27 @@ final class DeckCardChanges {
 		/** @var CardService $cardService */
 		$cardService = $this->services->get(CardService::class);
 
-		if ($order === null) {
-			// Reading the destination stack is an access of its own: check READ before the query.
-			$permissionService->checkPermission($stackMapper, $stackId, Acl::PERMISSION_READ);
-			$order = $this->nextOrder($cardMapper->findAll($stackId));
+		$hasItemRules = $protection->hasRules($userId);
+		if ($order === null || $hasItemRules) {
+			// Deck reorder writes every active card of the destination list, even when appending.
+			// With item rules, admit both ends for EDIT and refuse an excluded neighbour before any mutation.
+			// The refusal never names a protected card or its rule. This also applies to confirmed moves.
+			if ($hasItemRules) {
+				$permissionService->checkPermission($cardMapper, $cardId, Acl::PERMISSION_EDIT);
+				$permissionService->checkPermission($stackMapper, $stackId, Acl::PERMISSION_EDIT);
+			} else {
+				$permissionService->checkPermission($stackMapper, $stackId, Acl::PERMISSION_READ);
+			}
+			$destination = $cardMapper->findAll($stackId);
+			if ($hasItemRules) {
+				if (!is_array($destination)) {
+					throw new \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::errorNotFoundOrForbidden());
+				}
+				foreach ($destination as $other) {
+					CardProtectionRead::require($userId, (int)$other->getId(), $protection);
+				}
+			}
+			$order ??= $this->nextOrder($destination);
 		}
 
 		// `reorder()` checks PERMISSION_EDIT on the card and on the destination stack.

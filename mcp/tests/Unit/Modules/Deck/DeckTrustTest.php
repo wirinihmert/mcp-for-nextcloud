@@ -7,14 +7,14 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Deck;
 
-use OCA\Deck\Db\{Acl, Board, Card, Stack};
+use OCA\Deck\Db\{Board, Card, Stack, StackMapper};
+use OCA\Deck\Service\{BoardService, PermissionService};
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
-use OCA\Mcp\Modules\Deck\Integration\{DeckBoardAudience, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
+use OCA\Mcp\Modules\Deck\Integration\{DeckDirectStackState, DeckGatewayInterface, DeckServiceContext, ParentBoards, ScopedDeckGateway};
 use OCA\Mcp\Modules\Deck\Trust\{DeckDirectWrites, DeckTrustStore};
 use OCA\Mcp\Platform\Auth\ConnectionIdentity;
-use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Tests\Unit\Tools\Deck\{DeckTestHelpers, DeckTestModule};
@@ -43,7 +43,12 @@ final class DeckTrustTest extends TestCase {
 
 	private ToolRegistry $registry;
 	private \OCA\Mcp\Access\Grants\GrantPolicy $policy;
-	private DeckAudienceFixture $audience;
+	private bool $aclDenied = false;
+	private ?array $allowedBoards = null;
+	private bool $excludedBoard = false;
+	private bool $protectedCard = false;
+	private ?int $doneStack = null;
+	private ?int $missingStack = null;
 	private \PHPUnit\Framework\MockObject\MockObject&DeckGatewayInterface $inner;
 	private ConnectionIdentity $identity;
 	private Card $stored;
@@ -57,7 +62,7 @@ final class DeckTrustTest extends TestCase {
 	private bool $auditFails = false;
 	private int $configReads = 0;
 	private ?int $revokeOnRead = null;
-	private ?int $shareOnRead = null;
+	private ?int $doneOnRead = null;
 	private ?int $regenerateOnRead = null;
 
 	protected function setUp(): void {
@@ -67,12 +72,10 @@ final class DeckTrustTest extends TestCase {
 		foreach (GrantCatalog::CATALOG['deck'] as $operation) {
 			$this->policy->setGrant(self::UID, 'deck', $operation, true);
 		}
-		$this->audience = new DeckAudienceFixture($this);
-		$audience = $this->audience->audience();
 		$config = $this->createMock(IConfig::class);
 		$config->method('getUserValueForUsers')->with(DeckTrustStore::APP, DeckTrustStore::KEY, [self::UID])->willReturnCallback(function (): array {
 			$this->configReads++;
-			if ($this->configReads === $this->shareOnRead) { $this->audience->acls = [new Acl(['type' => Acl::PERMISSION_TYPE_USER, 'participant' => 'bob'])]; }
+			if ($this->configReads === $this->doneOnRead) { $this->doneStack = 11; }
 			return [self::UID => $this->invalid ? '{"version":1}' : json_encode(['version' => 2,
 				'generation' => str_repeat($this->configReads === $this->regenerateOnRead ? 'b' : 'a', 32),
 				'enabled' => $this->configReads !== $this->revokeOnRead && $this->enabled], JSON_THROW_ON_ERROR)];
@@ -97,8 +100,12 @@ final class DeckTrustTest extends TestCase {
 		$this->inner->method('listStacks')->willReturnCallback(static fn (string $uid, int $board): array => $board === 1
 			? [new Stack(['id' => 10, 'title' => 'Backlog']), new Stack(['id' => 11, 'title' => 'Work'])]
 			: [new Stack(['id' => 20, 'title' => 'Other'])]);
-		$this->inner->method('stackOwnership')->willReturnCallback(fn (): array => $this->ownershipOf($this->owner));
-		$this->inner->method('cardOwnership')->willReturnCallback(fn (): array => $this->ownershipOf($this->owner));
+		foreach (['stackOwnership', 'cardOwnership'] as $method) {
+			$this->inner->method($method)->willReturnCallback(function (): array {
+				if ($this->aclDenied) { throw new \OCA\Deck\NoPermissionException('Denied'); }
+				return $this->ownershipOf($this->owner);
+			});
+		}
 		$this->inner->method('cardBoardId')->willReturnCallback(fn (): int => $this->board);
 		$this->inner->method('cardAssignments')->willReturnCallback(fn (): array => $this->assignments);
 		foreach (['findCard', 'cardState'] as $method) {
@@ -121,9 +128,40 @@ final class DeckTrustTest extends TestCase {
 				'description' => $this->stored->getDescription(), 'lastModified' => self::TIME + 2]);
 			return clone $this->stored;
 		});
-		$scope = new BoardScope($this->policy, new NoCollectionExclusions(), new NoCardProtections($this));
+		$scopePolicy = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class);
+		$scopePolicy->method('scopeItems')->willReturnCallback(fn (): ?array => $this->allowedBoards);
+		$exclusions = $this->createMock(\OCA\Mcp\Access\Excluding\CollectionExclusions::class);
+		$exclusions->method('snapshot')->willReturnCallback(fn (): array => $this->excludedBoard ? ['deck.board:1' => true] : []);
+		$cardConfig = $this->createMock(\OCP\IAppConfig::class);
+		$cardConfig->method('hasKey')->willReturn(true);
+		$cardConfig->method('getValueString')->willReturnCallback(fn (): string =>
+			(new \OCA\Mcp\Access\Excluding\Cards\CardRuleCodec())->encode(new \OCA\Mcp\Access\Excluding\Cards\CardRuleDocument([], $this->protectedCard
+				? [new \OCA\Mcp\Access\Excluding\Cards\CardAdministrativeRule(str_repeat('b', 32), '7', 1)] : [])));
+		$scope = new BoardScope($scopePolicy, $exclusions, new \OCA\Mcp\Access\Excluding\Cards\CardRuleEnforcement(new \OCA\Mcp\Access\Excluding\Cards\CardRuleConfig($cardConfig)));
 		$gateway = new ScopedDeckGateway($this->inner, $scope, $parents, $direct);
-		$services = [DeckGatewayInterface::class => $gateway, ParentBoards::class => $parents, DeckBoardAudience::class => $audience];
+		$native = $this->createMock(ContainerInterface::class);
+		$stacks = $this->createMock(StackMapper::class);
+		$stacks->method('findAll')->willReturnCallback(function (int $board): array {
+			$lists = [];
+			foreach ($board === 1 ? [10, 11] : [20] as $id) {
+				if ($id === $this->missingStack) { continue; }
+				$list = new class(['id' => $id]) extends Stack {
+					protected bool $isDoneColumn = false;
+					public function getIsDoneColumn(): bool { return $this->isDoneColumn; }
+					public function markDone(bool $done): void { $this->isDoneColumn = $done; }
+				};
+				$list->markDone($id === $this->doneStack);
+				$lists[] = $list;
+			}
+			return $lists;
+		});
+		$permissions = $this->createMock(PermissionService::class);
+		$permissions->method('checkPermission')->willReturn(true);
+		$nativeServices = [StackMapper::class => $stacks, PermissionService::class => $permissions,
+			BoardService::class => $this->createMock(BoardService::class)];
+		$native->method('get')->willReturnCallback(static fn (string $id): object => $nativeServices[$id]);
+		$services = [DeckGatewayInterface::class => $gateway, ParentBoards::class => $parents,
+			DeckDirectStackState::class => new DeckDirectStackState(new DeckServiceContext($native))];
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id] ?? throw new \LogicException($id));
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
@@ -150,6 +188,19 @@ final class DeckTrustTest extends TestCase {
 		self::assertSame(3, $this->auditCount);
 	}
 
+	public function testReceivedBoardPermitsAllThreeSimpleWrites(): void {
+		$this->owner = 'pedro';
+		$this->testCreateEditMoveExactlyOnce();
+	}
+
+	public function testOrdinaryConfirmedCallOnReceivedBoardStillNeedsSharedConfirmation(): void {
+		$this->owner = 'pedro';
+		$result = $this->call('deck_create_card', self::CREATE + ['confirm' => true]);
+		self::assertTrue($this->payload($result)['requiresConfirmation'] ?? false);
+		self::assertSame([], $this->effects);
+		self::assertSame(0, $this->auditCount);
+	}
+
 	public function testOrdinaryPreviewAndExplicitFalseStillNeverWrite(): void {
 		$this->noEffect($this->call('deck_create_card', self::CREATE));
 		$this->noEffect($this->call('deck_create_card', self::CREATE + self::MODE + ['confirm' => false]));
@@ -159,7 +210,7 @@ final class DeckTrustTest extends TestCase {
 	/** @return iterable<string,array{string}> */
 	public static function declinedScenarios(): iterable {
 		foreach (['disabled', 'invalid config', 'other uid', 'no OAuth',
-			'shared board', 'foreign owner', 'ACL failure', 'labels', 'assignees', 'deadline',
+			'ACL failure', 'outside scope', 'excluded board', 'protected card', 'done destination', 'done origin', 'missing list', 'labels', 'assignees', 'deadline',
 			'stale edit', 'missing version', 'assigned card', 'cross-board move', 'changed source', 'explicit order'] as $case) {
 			yield $case => [$case];
 		}
@@ -175,9 +226,13 @@ final class DeckTrustTest extends TestCase {
 			case 'invalid config': $this->invalid = true; break;
 			case 'other uid': $identity = new ConnectionIdentity('bob', self::CLIENT, 5, 123); break;
 			case 'no OAuth': $identity = null; break;
-			case 'shared board': $this->audience->acls = [new Acl(['type' => Acl::PERMISSION_TYPE_GROUP, 'participant' => 'board'])]; break;
-			case 'foreign owner': $this->owner = 'pedro'; break;
-			case 'ACL failure': $this->audience->refused = true; break;
+			case 'ACL failure': $this->aclDenied = true; break;
+			case 'outside scope': $this->allowedBoards = ['2']; break;
+			case 'excluded board': $this->excludedBoard = true; break;
+			case 'protected card': $tool = 'deck_edit_card'; $args = self::EDIT + self::MODE; $this->protectedCard = true; break;
+			case 'done destination': $tool = 'deck_move_card'; $args = self::MOVE + self::MODE; $this->doneStack = 11; break;
+			case 'done origin': $tool = 'deck_move_card'; $args = self::MOVE + self::MODE; $this->doneStack = 10; break;
+			case 'missing list': $this->missingStack = 10; break;
 			case 'labels': $args['labels'] = []; break;
 			case 'assignees': $args['assignees'] = []; break;
 			case 'deadline': $args['duedate'] = null; break;
@@ -192,7 +247,7 @@ final class DeckTrustTest extends TestCase {
 		$this->noEffect($result);
 	}
 
-	public function testNewGrantAndClientCanUseAnotherPermittedPrivateBoard(): void {
+	public function testNewGrantAndClientCanUseAnotherPermittedBoard(): void {
 		$identity = new ConnectionIdentity(self::UID, 'new-client', 8, 456);
 		$result = $this->registry->call('deck_create_card', ['stackId' => 20, 'title' => 'Another board'] + self::MODE, self::UID, connection: $identity);
 		$this->success($result);
@@ -225,9 +280,9 @@ final class DeckTrustTest extends TestCase {
 		self::assertSame(0, $this->auditCount);
 	}
 
-	public function testNewSharingBetweenAdmissionAndEffectStopsWrite(): void {
-		$this->shareOnRead = 2;
-		$result = $this->call('deck_create_card', self::CREATE + self::MODE);
+	public function testNewDoneColumnBetweenAdmissionAndEffectStopsMove(): void {
+		$this->doneOnRead = 2;
+		$result = $this->call('deck_move_card', self::MOVE + self::MODE);
 		self::assertTrue($result['isError'] ?? false);
 		self::assertSame([], $this->effects);
 		self::assertSame(0, $this->auditCount);
