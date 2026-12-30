@@ -38,7 +38,7 @@ final class DeckScopeInventoryTest extends TestCase {
 			'item policy batch' => ['cardProtectionSnapshot'],
 			'refused when restricted' => ['createBoard'],
 		],
-		CardStatusGatewayInterface::class => ['card' => ['state', 'setDone', 'setArchived']],
+		CardStatusGatewayInterface::class => ['board' => ['admitsSimpleChange'], 'card' => ['state', 'setDone', 'setArchived']],
 		DeckLabelCatalog::class => [
 			'board' => ['boardLabelState', 'createLabel'],
 			'label' => ['labelState', 'updateLabel', 'deleteLabel'],

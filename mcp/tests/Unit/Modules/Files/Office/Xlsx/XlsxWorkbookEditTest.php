@@ -70,6 +70,36 @@ final class XlsxWorkbookEditTest extends TestCase {
 		}
 	}
 
+	public function testReceiptReadsRequestedCellsInOrderWithSharedStringsAndMissingCells(): void {
+		$bytes = XlsxEditFixture::xlsx(['Plan' => XlsxEditFixture::sheet(self::DATA)], ['Nome']);
+		$read = $this->edit()->read($bytes, 'Plan', array_map(XlsxCellRef::parse(...), ['C1', 'A1', 'B2', 'A3']));
+		self::assertSame([
+			'C1' => XlsxCellShown::of('boolean', 'TRUE'),
+			'A1' => XlsxCellShown::of('text', 'Nome'),
+			'B2' => XlsxCellShown::of('empty', ''),
+			'A3' => XlsxCellShown::of('text', 'old'),
+		], $read);
+	}
+
+	/** @return iterable<string,array{0:string}> malformed sheetData contents */
+	public static function invalidReceiptLayouts(): iterable {
+		yield 'missing row reference' => ['<row><c r="A1"><v>1</v></c></row>'];
+		yield 'rows out of order' => ['<row r="2"/><row r="1"/>'];
+		yield 'duplicate row' => ['<row r="1"/><row r="1"/>'];
+		yield 'duplicate cell' => ['<row r="1"><c r="A1"/><c r="A1"/></row>'];
+		yield 'out of order cells' => ['<row r="1"><c r="B1"/><c r="A1"/></row>'];
+		yield 'wrong parent row' => ['<row r="1"><c r="A2"/></row>'];
+		yield 'missing cell reference' => ['<row r="1"><c/></row>'];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('invalidReceiptLayouts')]
+	public function testReceiptStillRefusesMalformedLayout(string $data): void {
+		$bytes = XlsxEditFixture::xlsx(['Plan' => XlsxEditFixture::sheet($data)]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('layout this tool does not edit');
+		$this->edit()->read($bytes, 'Plan', [XlsxCellRef::parse('A1')]);
+	}
+
 	public function testANewCellTakesTheStyleOfItsRowOrColumnAndCalcPrIsCreatedInSchemaOrder(): void {
 		$sheet = ['body' => '<cols><col min="4" max="6" width="9" style="2" customWidth="1"/></cols><sheetData>'
 			. '<row r="2" s="1" customFormat="1"><c r="A2"><v>1</v></c></row><row r="8"/></sheetData>'];

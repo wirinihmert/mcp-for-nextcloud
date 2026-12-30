@@ -68,6 +68,15 @@ final class ScopedSecondaryDoorsTest extends TestCase {
 		$this->assertSame(['card70'], $this->lookups, 'no native lookup without a scope');
 	}
 
+	public function testSimpleChangeChecksBoardScopeBeforeCallingDeck(): void {
+		$inner = $this->createMock(CardStatusGatewayInterface::class);
+		$inner->expects($this->once())->method('admitsSimpleChange')->with('alice', 7, 700, 701)->willReturn(true);
+		$status = new ScopedCardStatusGateway($inner, $this->scope(['7']), $this->parents());
+		self::assertTrue($status->admitsSimpleChange('alice', 7, 700, 701));
+		$this->expectException(DeckRefusalException::class);
+		$status->admitsSimpleChange('alice', 8, 800, 801);
+	}
+
 	public function testTheLabelCatalogChecksTheBoardOfEveryKindOfId(): void {
 		$inner = $this->createMock(DeckLabelCatalog::class);
 		$inner->expects($this->never())->method($this->anything());
@@ -109,11 +118,13 @@ final class ScopedSecondaryDoorsTest extends TestCase {
 	public function testAnUnreadableScopeIsUnavailableBeforeAnyLookup(): void {
 		$scope = $this->scope(new PolicyUnavailable('Resource scope unavailable'));
 		$status = $this->createMock(CardStatusGatewayInterface::class);
+		$status->expects($this->never())->method('admitsSimpleChange');
 		$labels = $this->createMock(DeckLabelCatalog::class);
 		$assigned = $this->createMock(AssignedCardLookup::class);
 		$assigned->expects($this->never())->method('ids');
 		foreach ([
 			fn () => (new ScopedCardStatusGateway($status, $scope, $this->parents()))->state('alice', 70),
+			fn () => (new ScopedCardStatusGateway($status, $scope, $this->parents()))->admitsSimpleChange('alice', 7, 700, 701),
 			fn () => (new ScopedLabelCatalog($labels, $scope, $this->parents()))->labelState('alice', 7000),
 			fn () => (new ScopedAssignedCardLookup($assigned, $scope, $this->parents()))->ids('alice', 'bob'),
 		] as $call) {
