@@ -1650,3 +1650,9 @@ body[data-themes*="dark"] #mcp-admin {
 		flex-wrap: wrap;
 	}
 }
+
+/* Deck standing authorization: use native form controls, keep the operations legible on narrow screens. */
+[id="mcp-connections"][data-scope="admin"] .mcp-actions { white-space: normal; }
+
+.mcp-collaboration { border-top: 1px solid var(--color-border); margin-top: 12px; padding-top: 8px; }
+.mcp-collaboration h4 { margin: 0 0 8px; }

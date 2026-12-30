@@ -247,6 +247,18 @@
             "resolves": "ConnectionsController::index"
         },
         {
+            "name": "deck_trust#show",
+            "url": "/api/collaboration",
+            "verb": "GET",
+            "resolves": "DeckTrustController::show"
+        },
+        {
+            "name": "deck_trust#update",
+            "url": "/api/collaboration",
+            "verb": "PUT",
+            "resolves": "DeckTrustController::update"
+        },
+        {
             "name": "connections#revokeUser",
             "url": "/api/connections/users/{uid}",
             "verb": "DELETE",

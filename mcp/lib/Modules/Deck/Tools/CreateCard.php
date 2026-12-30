@@ -37,6 +37,7 @@ final class CreateCard implements \OCA\Mcp\Mcp\Tools\WriteTool {
 							'description' => \OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages::PARAM_CARD_LABELS,
 						],
 						\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT => \OCA\Mcp\Mcp\Confirmation\PlanState::property(),
+						\OCA\Mcp\Mcp\Confirmation\ExecutionMode::ARGUMENT => \OCA\Mcp\Mcp\Confirmation\ExecutionMode::property(),
 						'confirm_shared' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::confirmShared(),
 					],
 					['stackId', 'title'],

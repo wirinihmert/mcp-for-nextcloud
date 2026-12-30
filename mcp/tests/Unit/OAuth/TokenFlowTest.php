@@ -264,6 +264,26 @@ final class TokenFlowTest extends TestCase {
 		$this->assertNull($this->authenticator->authenticate('Bearer ' . $access, self::RESOURCE), 'expired');
 	}
 
+	public function testStandingAuthorizationIdentitySurvivesOnlyTheSameGrant(): void {
+		$first = $this->exchange($this->code());
+		$this->assertNull($this->authenticator->connection());
+		$this->assertNotNull($this->authenticator->authenticate('Bearer ' . $first['access_token'], self::RESOURCE));
+		$identity = $this->authenticator->connection();
+		$this->assertNotNull($identity);
+		$this->assertSame(self::CLIENT, $identity->clientId);
+		$this->assertSame('alice', $identity->userId);
+		$second = $this->service->refresh(['refresh_token' => $first['refresh_token'], 'client_id' => self::CLIENT]);
+		$this->assertNull($this->authenticator->authenticate('Bearer ' . $first['access_token'], self::RESOURCE));
+		$this->assertNull($this->authenticator->connection());
+		$this->assertNotNull($this->authenticator->authenticate('Bearer ' . $second['access_token'], self::RESOURCE));
+		$this->assertTrue($identity->matches($this->authenticator->connection()));
+		$new = $this->exchange($this->code());
+		$this->assertNotNull($this->authenticator->authenticate('Bearer ' . $new['access_token'], self::RESOURCE));
+		$this->assertFalse($identity->matches($this->authenticator->connection()));
+		$this->assertNull($this->authenticator->authenticate('Basic anything', self::RESOURCE));
+		$this->assertNull($this->authenticator->connection());
+	}
+
 	public function testOfflineOnlyBearerCannotAccessMcp(): void {
 		$tokens = $this->exchange($this->code());
 		$id = array_key_first($this->store->tokens);

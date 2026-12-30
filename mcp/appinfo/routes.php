@@ -56,6 +56,8 @@ return ['routes' => [
 	['name' => 'logs_privacy#show', 'url' => '/api/logs-privacy', 'verb' => 'GET'],
 	['name' => 'logs_privacy#update', 'url' => '/api/logs-privacy', 'verb' => 'PUT'],
 	['name' => 'connections#index', 'url' => '/api/connections', 'verb' => 'GET'],
+	['name' => 'deck_trust#show', 'url' => '/api/collaboration', 'verb' => 'GET'],
+	['name' => 'deck_trust#update', 'url' => '/api/collaboration', 'verb' => 'PUT'],
 	// Two path segments, so a user id never collides with a numeric connection id.
 	['name' => 'connections#revokeUser', 'url' => '/api/connections/users/{uid}', 'verb' => 'DELETE'],
 	['name' => 'connections#destroy', 'url' => '/api/connections/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],

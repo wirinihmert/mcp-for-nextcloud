@@ -70,6 +70,10 @@ final class MoveCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			// Read before the move, so a move that threw can be told from one that never happened: Deck saves the
 			// new list before the activity and the reorder of the destination.
 			$before = $this->gateway->cardState($userId, $cardId);
+			if ((isset($arguments['expectedStackId']) && $arguments['expectedStackId'] !== (int)$before->getStackId())
+				|| (isset($arguments['lastModified']) && $arguments['lastModified'] !== (int)$before->getLastModified())) {
+				throw new \OCA\Mcp\Modules\Deck\Failures\DeckConflictException(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::errorConflict());
+			}
 			$warnings = [];
 			$card = $this->afterWrite(
 				fn () => $this->gateway->moveCard($userId, $cardId, $stackId, $order),

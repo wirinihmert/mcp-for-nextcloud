@@ -1,6 +1,13 @@
 OC.L10N.register(
     "mcp",
     {
+    "Collaboration" : "Colaboración",
+    "Trusted collaboration" : "Colaboración de confianza",
+    "Simple card changes on permitted boards, including shared boards, can run without asking again. Critical changes still need confirmation. This applies to every OAuth connection of this user." : "Los cambios simples de tarjetas en tableros permitidos, incluidos los compartidos, pueden ejecutarse sin volver a preguntar. Los cambios críticos requieren confirmación. Se aplica a todas las conexiones OAuth de este usuario.",
+    "Could not load collaboration settings." : "No se pudo cargar la configuración de colaboración.",
+    "Invalid collaboration settings." : "Configuración de colaboración no válida.",
+    "Reset collaboration settings" : "Restablecer configuración de colaboración",
+    "Could not verify the collaboration change. Reloading saved settings." : "No se pudo verificar el cambio. Recargando la configuración guardada.",
     "Item type" : "Tipo de elemento",
     "Collection" : "Colección",
     "Start date" : "Fecha de inicio",

@@ -12,6 +12,7 @@ use OCA\Mcp\Http\McpResponse;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\L10n\UserL10n;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
+use OCA\Mcp\Platform\Auth\ConnectionIdentity;
 use OCA\Mcp\OAuth\Tokens\ResourceUrl;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
@@ -64,7 +65,7 @@ class McpController extends Controller {
 	#[NoCSRFRequired]
 	public function post(): McpResponse {
 		try {
-			return $this->serve(function (IUser $user): McpResponse {
+			return $this->serve(function (IUser $user, ?ConnectionIdentity $connection): McpResponse {
 				$contentType = strtolower(trim(explode(';', $this->request->getHeader('Content-Type'))[0]));
 				$accept = strtolower($this->request->getHeader('Accept'));
 				if ($contentType !== 'application/json' || !str_contains($accept, 'application/json') || !str_contains($accept, 'text/event-stream')) {
@@ -77,7 +78,7 @@ class McpController extends Controller {
 				$result = $this->protocol->handle($raw, $this->request->getHeader('MCP-Protocol-Version'), $user->getUID(), [
 					'method' => $this->request->getHeader('Mcp-Method'),
 					'name' => $this->request->getHeader('Mcp-Name'),
-				]);
+				], $connection);
 				return new McpResponse($result['body'] === null ? '' : ToolResult::encode($result['body'], pretty: false), $result['status']);
 			});
 		} finally {
@@ -125,7 +126,7 @@ class McpController extends Controller {
 	 * earlier one. A policy that cannot be read, or an access that depends only on a group of indeterminate policy, is
 	 * answered 503 with Retry-After: never a default, and nothing is revoked.
 	 *
-	 * @param \Closure(IUser): McpResponse $handle the work of the request, for the allowed user
+	 * @param \Closure(IUser,?ConnectionIdentity): McpResponse $handle the work of the request, for the allowed user
 	 */
 	private function serve(\Closure $handle): McpResponse {
 		$identity = $this->authenticate();
@@ -148,7 +149,7 @@ class McpController extends Controller {
 				}
 				// Both the Basic and the OAuth path end here with the authenticated user, whose account language wins.
 				Translator::use($this->l10n->forUser($user));
-				return $handle($user);
+				return $handle($user, $bearer ? $this->tokens->connection() : null);
 			} catch (PolicyUnavailable) {
 				return self::unavailable();
 			}

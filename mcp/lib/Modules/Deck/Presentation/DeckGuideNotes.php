@@ -23,6 +23,8 @@ final class DeckGuideNotes {
 			'deck_edit_card_labels changes only add/remove label IDs on a card, preserving all other labels. '
 				. 'Use deck_list_labels on its board first. Preview before confirm and repeat plan_state; a changed state needs a new approval.',
 			\OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages::GUIDE_NOTE,
+			new ToolGuideNote(['deck_create_card', 'deck_edit_card', 'deck_move_card'],
+				'WIR Deck pilot: only when the user requests the action under a configured standing authorization, request execution_mode: direct without confirm. It is restricted to an explicitly enabled user, a valid OAuth login and boards (including shared boards) with native EDIT access within the existing resource scope and exclusions. Create takes stackId, title and optional description; edit takes cardId, title and/or description and fresh lastModified; move takes cardId, destination stackId, expectedStackId (source) and fresh lastModified. No assignments, labels, deadlines, explicit order, other-board moves, moves into or out of a done column, or other operations are authorized. Native reorder refuses moves affecting protected destination cards. If the server returns a plan, ask the user before retrying with confirm: true (omit execution_mode). Check the card before retrying an ambiguous outcome. Client approvals still apply.'),
 			'A card is addressed by three ids: deck_list_boards gives the board, deck_list_stacks the lists of a '
 				. 'board, and deck_list_cards the cards of a list. Read them in that order before writing anything.',
 			new ToolGuideNote(['deck_list_stacks', 'deck_list_cards', 'deck_read_card'],
@@ -31,7 +33,7 @@ final class DeckGuideNotes {
 				. 'comment counts require deck.comments.read and the user can share a card choice with the conversation.', requiresChatApps: true),
 			'deck_read_card returns the card; deck_followup_cards lists the cards that are due or '
 				. 'overdue, per board.',
-			'A board owned by somebody else is refused on a write until the user has been asked and the call repeats '
+			'Except for an eligible direct operation under standing authorization, a board owned by somebody else is refused on a write until the user has been asked and the call repeats '
 				. 'with confirm_shared: true. The refusal is a normal result that says what is missing, not an error.',
 			'The caller owns a created card. Explicit assignments are checked before creation and shown in the plan. '
 				. 'Assignment changes during creation can produce a created card with warnings; read it before retrying in Deck. '
@@ -47,7 +49,7 @@ final class DeckGuideNotes {
 			\OCA\Mcp\Modules\Deck\DueDates\CardDueDateMessages::GUIDE_NOTE . ' A card description is capped '
 				. 'at ' . \OCA\Mcp\Modules\Deck\Editing\CardInput::MAX_DESCRIPTION_LENGTH . ' characters and a title at 255.',
 			'deck_move_card moves a card to another list, including one on another board. Existing permissions apply to '
-				. 'both ends; a shared origin or destination requires confirm_shared: true after asking the user.',
+				. 'both ends; outside an eligible direct operation, a received origin or destination requires confirm_shared: true after asking the user.',
 		];
 		foreach (\OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes::lines() as $note) {
 			$notes[] = $note;

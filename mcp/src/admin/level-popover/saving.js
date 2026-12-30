@@ -113,6 +113,44 @@
 			if (!open.saving) context.render()
 		}
 
-		Object.assign(context, { save, focusCell, loadInherited })
+		function validCollaboration(data, open) {
+			return data?.uid === open.uid && data.module === 'deck' && typeof data.revision === 'string' && /^[a-f0-9]{64}$/.test(data.revision)
+				&& ['off', 'configured', 'invalid'].includes(data.state) && data.enabled === (data.state === 'configured')
+		}
+
+		async function loadCollaboration(open) {
+			open.collaboration = null
+			open.collaborationError = false
+			try {
+				const data = await context.matrix.api('GET', '/api/collaboration?' + new URLSearchParams({ uid: open.uid, module: 'deck' }).toString())
+				if (!validCollaboration(data, open)) throw new Error('invalid collaboration reply')
+				open.collaboration = data
+			} catch (e) {
+				open.collaborationError = true
+			}
+			if (context.current === open && !open.saving) context.render()
+		}
+
+		async function saveCollaboration(open, enabled) {
+			if (context.current !== open || open.saving || context.matrix.isBusy() || !open.collaboration) return
+			open.saving = true
+			context.render()
+			context.matrix.setBusy(true)
+			try {
+				const result = await context.matrix.api('PUT', '/api/collaboration', { uid: open.uid, module: 'deck', revision: open.collaboration.revision, enabled })
+				if (!validCollaboration(result, open) || result.enabled !== enabled) throw new Error('unverified collaboration reply')
+				open.collaboration = result
+			} catch (e) {
+				context.matrix.notifyError(t('mcp', 'Could not verify the collaboration change. Reloading saved settings.'))
+				await loadCollaboration(open)
+			} finally {
+				open.saving = false
+				context.matrix.setBusy(false)
+				if (context.current === open) context.render()
+			}
+		}
+
+
+		Object.assign(context, { loadCollaboration, saveCollaboration, save, focusCell, loadInherited })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

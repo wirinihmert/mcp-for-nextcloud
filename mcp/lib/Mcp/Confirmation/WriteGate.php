@@ -16,17 +16,17 @@ use OCA\Mcp\Mcp\Tools\ToolPresentation;
  * The one place where "this tool changes something" is decided.
  *
  * A definition whose operation is not `read` is a write, whatever the module says: the registry adds
- * the `confirm` property to the published schema and refuses to run the call without it. The refusal is
+ * the `confirm` property to the published schema and normally returns a plan without it. A separately configured standing authorization may admit a narrowly scoped direct write. The refusal is
  * a normal result carrying the plan, not an error, because the model is expected to read it, show it
  * to the user and ask.
  *
  * `confirm` is deliberately never required and never `const: true`: a call without it is the preview,
- * which is the state every write starts from. A module may implement {@see PreviewsWrites} to answer
+ * which is the default state of every write. A module may implement {@see PreviewsWrites} to answer
  * with a plan of its own; without it the caller gets the generic plan, which still says what the tool
  * is and which arguments it was called with.
  */
 final class WriteGate {
-	/** Argument every writing tool accepts, and the only thing that lets it run. */
+	/** Argument every writing tool accepts for the ordinary per-call approval. */
 	public const CONFIRM = 'confirm';
 	/** The one operation that does not change anything. */
 	private const READ_OPERATION = 'read';
@@ -65,6 +65,9 @@ final class WriteGate {
 		$properties = (array)($schema['properties'] ?? []);
 		// The property is set, never merged: one wording for every module is what tells the model the rule once.
 		$properties[self::CONFIRM] = self::confirmProperty();
+		if (isset($properties[ExecutionMode::ARGUMENT])) {
+			$properties[self::CONFIRM]['description'] = ExecutionMode::CONFIRM_DESCRIPTION;
+		}
 		$schema['properties'] = $properties === [] ? new \stdClass() : $properties;
 		if (isset($schema['required'])) {
 			$required = array_values(array_diff((array)$schema['required'], [self::CONFIRM]));

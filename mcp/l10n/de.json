@@ -1,4 +1,11 @@
 { "translations": {
+    "Collaboration" : "Zusammenarbeit",
+    "Trusted collaboration" : "Vertrauensvolle Zusammenarbeit",
+    "Simple card changes on permitted boards, including shared boards, can run without asking again. Critical changes still need confirmation. This applies to every OAuth connection of this user." : "Einfache Kartenänderungen auf zulässigen Boards, auch geteilten Boards, können ohne erneute Rückfrage ausgeführt werden. Kritische Vorgänge erfordern weiterhin eine Bestätigung. Dies gilt für alle OAuth-Verbindungen dieses Benutzers.",
+    "Could not load collaboration settings." : "Zusammenarbeit konnte nicht geladen werden.",
+    "Invalid collaboration settings." : "Ungültige Einstellungen zur Zusammenarbeit.",
+    "Reset collaboration settings" : "Zusammenarbeit zurücksetzen",
+    "Could not verify the collaboration change. Reloading saved settings." : "Die Änderung konnte nicht überprüft werden. Gespeicherte Einstellungen werden neu geladen.",
     "Item type" : "Elementtyp",
     "Collection" : "Sammlung",
     "Start date" : "Startdatum",

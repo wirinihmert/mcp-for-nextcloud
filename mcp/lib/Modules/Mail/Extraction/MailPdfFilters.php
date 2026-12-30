@@ -16,7 +16,7 @@ use Smalot\PdfParser\RawData\FilterHelper;
  * - FlateDecode inflates incrementally, in small input steps, counting the output; past the budget it stops at once and
  *   marks the document as over budget, instead of the library's fallback, which on overflow re-reads the stream and
  *   returns its first bytes as if they were all of it.
- * - LZWDecode and RunLengthDecode, which the library expands without any limit, never run: a stream naming them marks
+ * - LZWDecode and RunLengthDecode remain deliberately disabled even when the library supports a limit: a stream naming them marks
  *   the document as refused (the raw preflight of {@see MailAttachmentPdf} already refuses such files; this is the
  *   decoder-side guarantee).
  * The library swallows decoder exceptions and keeps the stream undecoded, so the outcome is kept here and
@@ -30,7 +30,7 @@ class MailPdfFilters extends FilterHelper {
 	/** Whether a FlateDecode stream decoded to more than the budget. */
 	public bool $overBudget = false;
 
-	/** Whether a stream named a filter that has no budget at all. */
+	/** Whether a stream named a deliberately refused filter. */
 	public bool $unbounded = false;
 
 	/**
@@ -72,25 +72,27 @@ class MailPdfFilters extends FilterHelper {
 	}
 
 	/**
-	 * LZWDecode never runs: the library expands it without limit.
+	 * LZWDecode remains disabled regardless of the library's decoding budget.
 	 *
 	 * @param string $data compressed stream
+	 * @param int $decodeMemoryLimit library budget (the filter is refused regardless)
 	 * @return string never returned
 	 * @throws \RuntimeException always
 	 */
-	protected function decodeFilterLZWDecode(string $data): string {
+	protected function decodeFilterLZWDecode(string $data, int $decodeMemoryLimit = 0): string {
 		$this->unbounded = true;
 		throw new \RuntimeException('LZWDecode has no budget');
 	}
 
 	/**
-	 * RunLengthDecode never runs: the library expands it without limit.
+	 * RunLengthDecode remains disabled regardless of the library's decoding budget.
 	 *
 	 * @param string $data compressed stream
+	 * @param int $decodeMemoryLimit library budget (the filter is refused regardless)
 	 * @return string never returned
 	 * @throws \RuntimeException always
 	 */
-	protected function decodeFilterRunLengthDecode(string $data): string {
+	protected function decodeFilterRunLengthDecode(string $data, int $decodeMemoryLimit = 0): string {
 		$this->unbounded = true;
 		throw new \RuntimeException('RunLengthDecode has no budget');
 	}

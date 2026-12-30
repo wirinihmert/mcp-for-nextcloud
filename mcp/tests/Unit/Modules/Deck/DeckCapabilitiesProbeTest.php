@@ -146,6 +146,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 			\OCA\Mcp\Modules\Deck\Integration\PersonalCardCandidatesAdapter::class,
 			\OCA\Mcp\Access\Excluding\Cards\CardNativeAdmission::class,
 			\OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates::class,
+			\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class,
 			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class,
 			\OCA\Mcp\Access\Excluding\DeckCollections::class,
 			\OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface::class,

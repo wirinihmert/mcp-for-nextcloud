@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\OAuth\Tokens;
 
+use OCA\Mcp\Platform\Auth\ConnectionIdentity;
+
 use OCA\Mcp\OAuth\Clients\ClientResolver;
 use OCA\Mcp\OAuth\Clients\CustomClient;
 use OCA\Mcp\OAuth\Clients\NativeClient;
@@ -28,6 +30,12 @@ use Throwable;
  * cut of an owner observed unusable.
  */
 class AccessTokenAuthenticator {
+	private ?ConnectionIdentity $connection = null;
+
+	/** Identity of the last successful validation, never taken from request metadata. */
+	public function connection(): ?ConnectionIdentity {
+		return $this->connection;
+	}
 	public function __construct(
 		private \OCA\Mcp\OAuth\Storage\OAuthStore $store,
 		private \OCA\Mcp\OAuth\Storage\TokenHasher $hasher,
@@ -50,6 +58,7 @@ class AccessTokenAuthenticator {
 	 * @throws PolicyUnavailable when the credential state cannot be read: the request fails, nothing is revoked
 	 */
 	public function authenticate(string $authorization, string $resource): ?IUser {
+		$this->connection = null;
 		if (!self::isOwnBearer($authorization)) {
 			return null;
 		}
@@ -79,6 +88,10 @@ class AccessTokenAuthenticator {
 		} catch (Throwable $e) {
 			throw new PolicyUnavailable('Cannot read the credential state', previous: $e);
 		}
-		return $this->gate->owner($uid, $generations['issue_seq']);
+		$owner = $this->gate->owner($uid, $generations['issue_seq']);
+		if ($owner !== null && $owner->getUID() === $uid && (int)($row['id'] ?? 0) > 0 && (int)($row['created_at'] ?? 0) > 0) {
+			$this->connection = new ConnectionIdentity($uid, $clientId, (int)$row['id'], (int)$row['created_at']);
+		}
+		return $owner;
 	}
 }

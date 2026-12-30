@@ -75,10 +75,10 @@ final class OAuthOwnedDeckFixture {
 			$stack = Server::get(StackService::class)->create('Q3 clone destination', (int)$in['emptyBoardId'], 0);
 			return ['destinationStackId' => $stack->getId()];
 		}
-		if ($action === 'oauth-owned-share-read') {
-			// #64: the owner shares its board with another account for reading only (no edit, share or manage).
+		if (in_array($action, ['oauth-owned-share-read', 'oauth-owned-share-edit'], true)) {
+			// The owner shares the board for reading or editing, never for sharing or managing.
 			if (!in_array((int)$in['boardId'], array_map('intval', array_column($owned, 'id')), true)) { throw new \RuntimeException('Share fixture requires its own board'); }
-			$acl = $boards->addAcl((int)$in['boardId'], \OCA\Deck\Db\Acl::PERMISSION_TYPE_USER, (string)$in['with'], false, false, false);
+			$acl = $boards->addAcl((int)$in['boardId'], \OCA\Deck\Db\Acl::PERMISSION_TYPE_USER, (string)$in['with'], $action === 'oauth-owned-share-edit', false, false);
 			return ['aclId' => $acl->getId()];
 		}
 		if ($action === 'oauth-owned-cleanup') {

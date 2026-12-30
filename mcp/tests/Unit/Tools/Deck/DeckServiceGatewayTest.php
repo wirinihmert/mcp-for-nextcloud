@@ -480,6 +480,29 @@ final class DeckServiceGatewayTest extends TestCase {
 		self::assertSame(11, $this->gateway->moveCard('alice', 7, 11, 2)->getStackId());
 	}
 
+	/** A native reorder may touch every active destination card; neither order variant may touch protected items. */
+	public function testMoveRefusesProtectedDestinationNeighbourBeforeNativeReorder(): void {
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->method('hasKey')->willReturn(true);
+		$config->method('getValueString')->willReturn((new \OCA\Mcp\Access\Excluding\Cards\CardRuleCodec())->encode(
+			new \OCA\Mcp\Access\Excluding\Cards\CardRuleDocument([], [
+				new \OCA\Mcp\Access\Excluding\Cards\CardAdministrativeRule(str_repeat('b', 32), '80', 2),
+			])));
+		$protection = \OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot::fromConfig(new \OCA\Mcp\Access\Excluding\Cards\CardRuleConfig($config));
+		$this->services[PermissionService::class]->expects(self::exactly(4))->method('checkPermission')->willReturn(true);
+		$this->services[CardMapper::class]->expects(self::exactly(2))->method('findAll')->with(11)
+			->willReturn([$this->card(['id' => 80, 'stackId' => 11])]);
+		$this->services[CardService::class]->expects(self::never())->method('reorder');
+		foreach ([null, 2] as $order) {
+			try {
+				$this->gateway->moveCard('alice', 7, 11, $order, $protection);
+				self::fail('Protected destination card could be reordered');
+			} catch (\OCA\Mcp\Modules\Deck\Failures\DeckRefusalException) {
+				self::addToAssertionCount(1);
+			}
+		}
+	}
+
 	public function testMoveCardFallsBackToReadingTheCardWhenReorderDoesNotReturnIt(): void {
 		$this->recordSetUserId();
 		$this->services[CardService::class]

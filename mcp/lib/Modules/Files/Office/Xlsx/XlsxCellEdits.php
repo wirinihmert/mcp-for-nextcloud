@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 
-use DOMDocument;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
@@ -36,7 +35,12 @@ final class XlsxCellEdits {
 		$workbook = XlsxWorkbook::of($package);
 		$budget = $budget->withWorkbook($workbook->bytes(), $workbook->nodes);
 		$refs = array_column($cells, 0);
-		[$name, $part, $dom, $shared] = self::worksheet($package, $workbook, $sheet, $refs, $budget);
+		[$name, $part, $xml, $shared] = self::worksheet($package, $workbook, $sheet, $refs, $budget);
+		$dom = OfficeXml::dom($xml);
+		unset($xml);
+		if ($dom->documentElement?->namespaceURI !== XlsxWorkbook::MAIN) {
+			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'worksheet namespace');
+		}
 		$rules = XlsxSheetRules::of($package, $part, $name, $dom, $refs);
 		$grid = XlsxSheetCells::of($dom, $name, $refs);
 		$found = [];
@@ -71,30 +75,21 @@ final class XlsxCellEdits {
 	 */
 	public static function read(OfficePackage $package, string $sheet, array $refs): array {
 		$workbook = XlsxWorkbook::of($package);
-		[$name, , $dom, $shared] = self::worksheet($package, $workbook, $sheet, $refs);
-		$grid = XlsxSheetCells::of($dom, $name, $refs);
-		$found = [];
-		foreach ($refs as $index => $ref) {
-			$found[$index] = $grid->find($ref);
-		}
-		$out = [];
-		foreach ($refs as $index => $ref) {
-			$out[$ref->a1()] = XlsxCellReading::read($found[$index], $shared);
-		}
-		return $out;
+		[$name, , $xml, $shared] = self::worksheet($package, $workbook, $sheet, $refs);
+		// The receipt needs only the requested cells, not a second potentially huge worksheet tree.
+		return XlsxWrittenCells::readReceipt($xml, $name, $refs, $shared);
 	}
 
 	/**
-	 * The worksheet as a tree, and the shared strings its cells point to. The shared strings are looked up by streaming
-	 * the part before the tree is built and released before it, so their costs never add up.
+	 * The bounded worksheet XML, and the shared strings its cells point to, looked up by streaming before any edit tree is built.
 	 *
 	 * @param OfficePackage $package the open workbook
 	 * @param XlsxWorkbook $workbook its workbook
 	 * @param string $sheet the sheet name
 	 * @param list<XlsxCellRef> $refs the cells the edit or the receipt reads
 	 * @param XlsxEditBudget|null $budget the cost model of an edit, null for the receipt, which reads a sheet an edit admitted
-	 * @return array{0:string,1:string,2:DOMDocument,3:array<int,array{kind:string,value:string,length:int,truncated:bool,digest:string}>}
-	 *         the stored name, the worksheet part, its tree and the shared strings of those cells by index
+	 * @return array{0:string,1:string,2:string,3:array<int,array{kind:string,value:string,length:int,truncated:bool,digest:string}>}
+	 *         the stored name, the worksheet part, its XML and the shared strings of those cells by index
 	 * @throws XlsxRefusal when there is no such worksheet or it passes a ceiling of {@see XlsxSheetSize}
 	 */
 	private static function worksheet(OfficePackage $package, XlsxWorkbook $workbook, string $sheet, array $refs, ?XlsxEditBudget $budget = null): array {
@@ -113,12 +108,7 @@ final class XlsxCellEdits {
 		// The whole call is weighed before the shared strings are read and the tree is built.
 		$budget?->assertFits(strlen($xml), $nodes, $indexes === [] ? 0 : self::sharedBytes($package, $workbook), $name);
 		$shared = self::shared($package, $workbook, $indexes);
-		$dom = OfficeXml::dom($xml);
-		unset($xml);
-		if ($dom->documentElement?->namespaceURI !== XlsxWorkbook::MAIN) {
-			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'worksheet namespace');
-		}
-		return [$name, $part, $dom, $shared];
+		return [$name, $part, $xml, $shared];
 	}
 
 	/**

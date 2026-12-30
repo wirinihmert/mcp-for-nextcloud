@@ -5231,6 +5231,7 @@
 				const body = [title, closer, context.el('p', { className: 'mcp-popover-hint', textContent: hint }), context.moduleDenialButton(user, module, denied)]
 				if (!denied) body.push(context.operationsBlock(user, module, operations, true))
 				body.push(context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Saved when chosen. You can undo for 10 seconds.') }))
+				if (module === 'deck') body.push(context.collaborationBlock(user))
 				context.popover.replaceChildren(...body)
 				return
 			}
@@ -5271,7 +5272,35 @@
 				body.push(context.operationsBlock(user, module, operations))
 			}
 			body.push(context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Saved when chosen. You can undo for 10 seconds.') }))
+			if (module === 'deck') body.push(context.collaborationBlock(user))
 			context.popover.replaceChildren(...body)
+		}
+
+		/** A separate collaboration preference never changes the selected permission level. */
+		function collaborationBlock(user) {
+			const open = context.current
+			const state = open.collaboration
+			const valid = state && state.state !== 'invalid'
+			const hasWrite = !context.moduleDenied(user, 'deck') && !context.denyOnly(user, 'deck')
+				&& ['create', 'edit', 'move'].some(op => user.grants.deck?.[op] === true)
+			const control = context.el('input', { type: 'checkbox', id: 'mcp-collaboration-enabled',
+				checked: state?.enabled === true, disabled: open.saving || !valid || (!hasWrite && !state.enabled) })
+			control.dataset.focusKey = 'collaboration'
+			control.addEventListener('change', () => context.saveCollaboration(open, control.checked))
+			const block = context.el('div', { className: 'mcp-collaboration' }, [
+				context.el('h4', { textContent: t('mcp', 'Collaboration') }),
+				context.el('label', { htmlFor: 'mcp-collaboration-enabled', className: 'mcp-popover-choice' }, [
+					control, context.el('strong', { textContent: t('mcp', 'Trusted collaboration') }),
+				]),
+				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Simple card changes on permitted boards, including shared boards, can run without asking again. Critical changes still need confirmation. This applies to every OAuth connection of this user.') }),
+			])
+			if (!valid) {
+				block.append(context.el('p', { className: 'mcp-popover-hint', textContent: open.collaborationError ? t('mcp', 'Could not load collaboration settings.') : state?.state === 'invalid' ? t('mcp', 'Invalid collaboration settings.') : t('mcp', 'Loading…') }))
+				if (open.collaborationError || state?.state === 'invalid') {
+					block.append(context.el('button', { type: 'button', disabled: open.saving, textContent: state?.state === 'invalid' ? t('mcp', 'Reset collaboration settings') : t('mcp', 'Retry'), onclick: () => state?.state === 'invalid' ? context.saveCollaboration(open, false) : context.loadCollaboration(open) }))
+				}
+			}
+			return block
 		}
 
 		/** Draw the module selection without inserting columns for unavailable apps. */
@@ -5343,7 +5372,7 @@
 			return details
 		}
 
-		Object.assign(context, { stateButton, findFocusKey, render, draw, drawPicker, moduleDenialButton, operationsBlock })
+		Object.assign(context, { collaborationBlock, stateButton, findFocusKey, render, draw, drawPicker, moduleDenialButton, operationsBlock })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5463,7 +5492,45 @@
 			if (!open.saving) context.render()
 		}
 
-		Object.assign(context, { save, focusCell, loadInherited })
+		function validCollaboration(data, open) {
+			return data?.uid === open.uid && data.module === 'deck' && typeof data.revision === 'string' && /^[a-f0-9]{64}$/.test(data.revision)
+				&& ['off', 'configured', 'invalid'].includes(data.state) && data.enabled === (data.state === 'configured')
+		}
+
+		async function loadCollaboration(open) {
+			open.collaboration = null
+			open.collaborationError = false
+			try {
+				const data = await context.matrix.api('GET', '/api/collaboration?' + new URLSearchParams({ uid: open.uid, module: 'deck' }).toString())
+				if (!validCollaboration(data, open)) throw new Error('invalid collaboration reply')
+				open.collaboration = data
+			} catch (e) {
+				open.collaborationError = true
+			}
+			if (context.current === open && !open.saving) context.render()
+		}
+
+		async function saveCollaboration(open, enabled) {
+			if (context.current !== open || open.saving || context.matrix.isBusy() || !open.collaboration) return
+			open.saving = true
+			context.render()
+			context.matrix.setBusy(true)
+			try {
+				const result = await context.matrix.api('PUT', '/api/collaboration', { uid: open.uid, module: 'deck', revision: open.collaboration.revision, enabled })
+				if (!validCollaboration(result, open) || result.enabled !== enabled) throw new Error('unverified collaboration reply')
+				open.collaboration = result
+			} catch (e) {
+				context.matrix.notifyError(t('mcp', 'Could not verify the collaboration change. Reloading saved settings.'))
+				await loadCollaboration(open)
+			} finally {
+				open.saving = false
+				context.matrix.setBusy(false)
+				if (context.current === open) context.render()
+			}
+		}
+
+
+		Object.assign(context, { loadCollaboration, saveCollaboration, save, focusCell, loadInherited })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5527,6 +5594,7 @@
 			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input')
 				|| context.popover.querySelector('select') || context.findFocusKey(context.popover, 'module-denial') || context.popover.querySelector('button'))?.focus()
 			if (loading) context.loadInherited(context.current)
+			if (module === 'deck') context.loadCollaboration(context.current)
 		}
 
 		/** Opens the existing popover with a module selection for either matrix view. */
