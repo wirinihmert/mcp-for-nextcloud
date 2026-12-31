@@ -51,7 +51,7 @@ final class DeckCardChanges {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::createCard()
 	 */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card {
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card {
 		$this->services->assertUser($userId);
 		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$this->services->bindUser($userId);
@@ -59,8 +59,9 @@ final class DeckCardChanges {
 		/** @var CardService $cardService */
 		$cardService = $this->services->get(CardService::class);
 
+		$color?->requireNative($cardService, 'create');
 		// `type` is free text in Deck (only length-checked), so the tools always write `note`.
-		return $this->references->filter($userId, $cardService->create($title, $stackId, 'note', $order ?? self::LAST_ORDER, $userId, $description, $this->instant($userId, $duedate)), protection: $protection);
+		return $this->references->filter($userId, $cardService->create($title, $stackId, 'note', $order ?? self::LAST_ORDER, $userId, $description, $this->instant($userId, $duedate), ...($color === null ? [] : [null, $color->value])), protection: $protection);
 	}
 
 	/**
@@ -76,7 +77,7 @@ final class DeckCardChanges {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::updateCard()
 	 */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card {
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card {
 		$this->services->assertUser($userId);
 		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		CardProtectionRead::require($userId, (int)$card->getId(), $protection);
@@ -85,6 +86,7 @@ final class DeckCardChanges {
 		/** @var CardService $cardService */
 		$cardService = $this->services->get(CardService::class);
 
+		$color?->requireNative($cardService, 'update');
 		// Deck v1.17.5 nulls `done` when the optional argument is left out, so the current value is
 		// sent back wrapped to preserve it; every other field the form requires comes from the card.
 		return $this->references->filter($userId, $cardService->update(
@@ -99,7 +101,7 @@ final class DeckCardChanges {
 			null,
 			null,
 			new OptionalNullableValue($card->getDone()),
-			...$this->fieldsAfterDone($cardService, $card),
+			...$this->fieldsAfterDone($cardService, $card, $color),
 		), protection: $protection);
 	}
 
@@ -116,7 +118,7 @@ final class DeckCardChanges {
 	 * @param Card $card Card being updated, as Deck loaded it
 	 * @return list<mixed> arguments for the parameters after `done`, in order
 	 */
-	private function fieldsAfterDone(object $cardService, Card $card): array {
+	private function fieldsAfterDone(object $cardService, Card $card, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): array {
 		$parameters = (new \ReflectionMethod($cardService, 'update'))->getParameters();
 		$names = array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $parameters);
 		$after = array_slice($parameters, (int)array_search('done', $names, true) + 1);
@@ -128,10 +130,11 @@ final class DeckCardChanges {
 				// Deck reads it back with `new \DateTime($startdate)`; ATOM keeps the instant and its offset.
 				$arguments[] = $startdate instanceof \DateTimeInterface ? $startdate->format(DATE_ATOM) : $startdate;
 			} elseif ($parameter->getName() === 'color') {
+				$value = $color === null ? $card->getColor() : $color->value;
 				$type = $parameter->getType();
 				$arguments[] = $type instanceof \ReflectionNamedType && $type->getName() === OptionalNullableValue::class
-					? new OptionalNullableValue($card->getColor())
-					: $card->getColor();
+					? new OptionalNullableValue($value)
+					: $value;
 			} else {
 				break;
 			}

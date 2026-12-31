@@ -42,6 +42,7 @@ abstract class AbstractHandler {
 	 */
 	private const RAISED_BY_THE_APP = [
 		DeckRefusalException::class,
+		\OCA\Mcp\Mcp\Confirmation\StandingAuthorizationRefused::class,
 		DeckSessionException::class,
 		DeckConflictException::class,
 		DeckUnconfirmedException::class,
@@ -112,6 +113,16 @@ abstract class AbstractHandler {
 			DeckFailureLog::operation($this->logger, $this->toolName(), $e);
 
 			return DeckResult::error(DeckErrors::messageFor($e));
+		}
+	}
+
+	/** Read color from the same authorized gateway after the write; unknown is never success. */
+	protected function verifyColor(string $uid, int $cardId, \OCA\Mcp\Modules\Deck\Editing\CardColorChange $change): array {
+		try {
+			$observed = \OCA\Mcp\Modules\Deck\Integration\CardColors::of($this->gateway->cardState($uid, $cardId));
+			return ['colorVerified' => $observed === $change->value, 'observedColor' => $observed];
+		} catch (\Throwable) {
+			return ['colorVerified' => false];
 		}
 	}
 

@@ -32,7 +32,7 @@ final class EditCardPreview {
 	 * @return array<string, mixed>
 	 */
 	private function prepare(array $arguments, string $userId): array {
-		$given = array_intersect_key($arguments, array_flip(['title', 'description', 'duedate']));
+		$given = array_intersect_key($arguments, array_flip(['title', 'description', 'duedate', 'color']));
 		$changes = \OCA\Mcp\Modules\Deck\Editing\AssigneeChanges::fromArguments($arguments);
 		$editsAssignees = $changes['assign'] !== [] || $changes['unassign'] !== [];
 		if ($given === [] && !$editsAssignees) {
@@ -54,11 +54,15 @@ final class EditCardPreview {
 				? \OCA\Mcp\Modules\Deck\DueDates\CardDueDateView::planValue($given['duedate'], $zone)
 				: $before['duedate'],
 		];
+		if (array_key_exists('color', $given)) {
+			$before['color'] = $projection->color();
+			$after['color'] = CardColorChange::from($given)->value;
+		}
 		$assignees = $editsAssignees ? $this->planAssignees($userId, $card, $projection, $changes) : null;
 		$board = $this->context->gateway()->cardOwnership($userId, (int)$arguments['cardId']);
 
 		$changed = array_values(array_filter(
-			['title', 'description', 'duedate'],
+			array_keys($after),
 			static fn (string $field): bool => $before[$field] !== $after[$field],
 		));
 		if ($assignees !== null && ($assignees['added'] !== [] || $assignees['removed'] !== [])) {

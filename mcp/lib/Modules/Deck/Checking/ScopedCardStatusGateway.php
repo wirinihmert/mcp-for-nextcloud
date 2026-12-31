@@ -21,7 +21,7 @@ final class ScopedCardStatusGateway implements CardStatusGatewayInterface {
 	 * @param BoardScope $scope the caller's board scope
 	 * @param ParentBoards $parents native board of a card, after the caller's READ
 	 */
-	public function __construct(private CardStatusGatewayInterface $inner, private BoardScope $scope, private ParentBoards $parents) {}
+	public function __construct(private CardStatusGatewayInterface $inner, private BoardScope $scope, private ParentBoards $parents, private ?\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites $moduleWrites = null) {}
 
 	/** {@inheritDoc} */
 	public function state(string $userId, int $cardId): array {
@@ -37,12 +37,14 @@ final class ScopedCardStatusGateway implements CardStatusGatewayInterface {
 
 	/** {@inheritDoc} */
 	public function setDone(string $userId, int $cardId, bool $done): void {
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->card($userId, $cardId);
 		$this->inner->setDone($userId, $cardId, $done);
 	}
 
 	/** {@inheritDoc} */
 	public function setArchived(string $userId, int $cardId, bool $archived): void {
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->card($userId, $cardId);
 		$this->inner->setArchived($userId, $cardId, $archived);
 	}

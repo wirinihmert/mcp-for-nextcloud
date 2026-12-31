@@ -114,7 +114,7 @@
 		}
 
 		function validCollaboration(data, open) {
-			return data?.uid === open.uid && data.module === 'deck' && typeof data.revision === 'string' && /^[a-f0-9]{64}$/.test(data.revision)
+			return data?.uid === open.uid && data.module === open.module && data.version === 3 && typeof data.revision === 'string' && /^[a-f0-9]{64}$/.test(data.revision)
 				&& ['off', 'configured', 'invalid'].includes(data.state) && data.enabled === (data.state === 'configured')
 		}
 
@@ -122,7 +122,7 @@
 			open.collaboration = null
 			open.collaborationError = false
 			try {
-				const data = await context.matrix.api('GET', '/api/collaboration?' + new URLSearchParams({ uid: open.uid, module: 'deck' }).toString())
+				const data = await context.matrix.api('GET', '/api/collaboration?' + new URLSearchParams({ uid: open.uid, module: open.module }).toString())
 				if (!validCollaboration(data, open)) throw new Error('invalid collaboration reply')
 				open.collaboration = data
 			} catch (e) {
@@ -137,7 +137,7 @@
 			context.render()
 			context.matrix.setBusy(true)
 			try {
-				const result = await context.matrix.api('PUT', '/api/collaboration', { uid: open.uid, module: 'deck', revision: open.collaboration.revision, enabled })
+				const result = await context.matrix.api('PUT', '/api/collaboration', { uid: open.uid, module: open.module, version: 3, revision: open.collaboration.revision, enabled })
 				if (!validCollaboration(result, open) || result.enabled !== enabled) throw new Error('unverified collaboration reply')
 				open.collaboration = result
 			} catch (e) {

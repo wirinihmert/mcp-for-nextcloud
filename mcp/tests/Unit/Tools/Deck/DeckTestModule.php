@@ -42,6 +42,9 @@ final class DeckTestModule {
 			public function has(string $id): bool { return isset($this->tools[$id]) || $id === DeckGatewayInterface::class || $this->native->has($id); }
 		};
 		$context = new DeckExecutionContext($container, $apps, $logger, $urls, $time, $users, $config, $session, $capabilities);
+		$batch = new \OCA\Mcp\Modules\Deck\Batch\LabelBatch($context);
+		$container->tools[\OCA\Mcp\Modules\Deck\Tools\CreateLabels::class] = new \OCA\Mcp\Modules\Deck\Tools\CreateLabels($batch);
+		$container->tools[\OCA\Mcp\Modules\Deck\Tools\ClassifyCards::class] = new \OCA\Mcp\Modules\Deck\Tools\ClassifyCards($batch);
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\ListBoards::class] = new \OCA\Mcp\Modules\Deck\Tools\ListBoards($context);
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\ListLabels::class] = new \OCA\Mcp\Modules\Deck\Tools\ListLabels($context);
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\ListCardFiles::class] = new \OCA\Mcp\Modules\Deck\Tools\ListCardFiles($context);

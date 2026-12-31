@@ -34,6 +34,7 @@ final class DeckPlanRenderer extends DeckPlanValues {
 				'deck_unlink_card_file' => $this->renderUnlinkFile($plan),
 				'deck_add_card_dependency', 'deck_remove_card_dependency' => $this->renderDependency($plan),
 				'deck_edit_card_labels' => $this->renderLabels($plan),
+				'deck_create_labels', 'deck_classify_cards' => $this->renderBatch($plan),
 				'deck_create_label' => (new LabelPlanText())->renderCreate($plan),
 				'deck_update_label' => (new LabelPlanText())->renderUpdate($plan),
 				'deck_delete_label' => (new LabelPlanText())->renderDelete($plan),
@@ -52,6 +53,21 @@ final class DeckPlanRenderer extends DeckPlanValues {
 		} catch (\Throwable) {
 			return null;
 		}
+	}
+
+	private function renderBatch(array $plan): string {
+		$lines = [];
+		foreach ($plan['items'] as $item) {
+			$target = $item['plan'];
+			if (isset($target['label'])) {
+				$lines[] = '- ' . PlanText::strong($target['label']['title']) . ' (#' . $target['label']['color'] . ') — ' . PlanText::inline($target['board']['board']);
+			} else {
+				$labels = static fn (array $rows): string => implode(', ', array_map(static fn (array $row): string => PlanText::inline($row['title']), $rows));
+				$lines[] = '- ' . PlanText::strong($target['card']['title']) . ' — ' . PlanText::inline($target['board']['name'])
+					. ': ' . $labels($target['before']) . ' → ' . $labels($target['after']);
+			}
+		}
+		return implode("\n", $lines);
 	}
 
 	/**

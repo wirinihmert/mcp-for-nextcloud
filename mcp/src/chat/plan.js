@@ -155,7 +155,7 @@
 		card.hidden = false
 		unavailable.hidden = true
 		const isPlan = data.mode === 'plan'
-		const state = translate(isPlan ? reply.heading : 'Done')
+		const state = translate(isPlan ? reply.heading : data.outcome === 'failed' ? 'Failed' : data.outcome === 'uncertain' ? 'Result needs review' : data.outcome === 'text' ? 'Result' : 'Done')
 		card.dataset.mode = byId('mcp-view-title').dataset.mode = data.mode
 		linkActions.hidden = !data.url || !canOpenLinks
 		linkButton.hidden = linkActions.hidden
@@ -223,7 +223,19 @@
 			const model = result?.structuredContent?.writeCard
 			const visibleRows = Array.isArray(model?.rows) ? model.rows.filter((row) => row && typeof row.kind === 'string') : []
 			if (result?.isError || !['plan', 'receipt'].includes(model?.mode) || visibleRows.length === 0) {
-				clear(true)
+				// An ordinary textual MCP result is not an unavailable card. Never render approval
+				// buttons, stale links, or a successful status for an error or unknown outcome.
+				const text = result?.content?.find((block) => block?.type === 'text' && typeof block.text === 'string')?.text
+				if (!text) {
+					clear(true)
+					return
+				}
+				clear(false)
+				data = {
+					mode: 'receipt', outcome: result.isError ? 'failed' : 'text', title: result.isError ? translate('Failed') : translate('Result'),
+					rows: [{ kind: result.isError ? 'warning' : 'detail', text: result.isError ? text.slice(0, 1200) : translate('See the response in the chat.') }],
+				}
+				render()
 				return
 			}
 			const nextCard = { ...model, rows: visibleRows, url: receiptUrl(model) }

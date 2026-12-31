@@ -51,6 +51,9 @@ final class WriteCardResult {
 		}
 		try {
 			$card = PlanCard::make('receipt', PlanText::inline(ToolPresentation::title($tool)), self::receiptRows($data, $module));
+			if (str_starts_with($tool, 'deck_') && (($data['partial'] ?? false) || ($data['confirmed'] ?? true) !== true || ($data['colorVerified'] ?? true) !== true)) {
+				$card['outcome'] = 'uncertain';
+			}
 		} catch (\Throwable) {
 			// Presentation must still deliver the ordinary receipt after a completed write.
 			return $result;

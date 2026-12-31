@@ -45,7 +45,7 @@ final class CreateCardPreview {
 				'description' => \OCA\Mcp\Modules\Deck\Editing\CardInput::requireDescription((string)($arguments['description'] ?? '')),
 				'dueDate' => \OCA\Mcp\Modules\Deck\Editing\CardInput::duedate($arguments['duedate'] ?? null, $this->context->formatter($userId)->timezone()),
 				'owner' => $userId,
-			] + ($assignees === null ? [] : ['assignees' => $assignees])
+			] + (array_key_exists('color', $arguments) ? ['color' => \OCA\Mcp\Modules\Deck\Editing\CardColorChange::from($arguments)->value] : []) + ($assignees === null ? [] : ['assignees' => $assignees])
 				+ ($labels === null ? [] : ['labels' => \OCA\Mcp\Modules\Deck\Labels\CardLabelPlan::shown($labels)]),
 			'destination' => ($labels === null ? [] : ['boardId' => $labels['boardId']]) + $place,
 			'shared' => $place['shared'] ? [$place] : [],

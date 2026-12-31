@@ -54,6 +54,9 @@ final class DeckErrors {
 	 */
 	public static function messageFor(\Throwable $exception): string {
 		// A refusal of this module carries its own, already translated and Deck-free message.
+		if ($exception instanceof \OCA\Mcp\Mcp\Confirmation\StandingAuthorizationRefused) {
+			return \OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::errorNotFoundOrForbidden();
+		}
 		if ($exception instanceof \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException) {
 			return $exception->getMessage();
 		}
@@ -83,6 +86,7 @@ final class DeckErrors {
 	 */
 	public static function unexplained(\Throwable $exception): bool {
 		if ($exception instanceof \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException
+			|| $exception instanceof \OCA\Mcp\Mcp\Confirmation\StandingAuthorizationRefused
 			|| $exception instanceof \OCA\Mcp\Modules\Deck\Failures\DeckUnconfirmedException
 			|| $exception instanceof \OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException) {
 			return false;

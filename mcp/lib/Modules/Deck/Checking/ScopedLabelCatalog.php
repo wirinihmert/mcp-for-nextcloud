@@ -21,7 +21,7 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 	 * @param BoardScope $scope the caller's board scope
 	 * @param ParentBoards $parents native board of a label, stack or card, after the caller's READ
 	 */
-	public function __construct(private DeckLabelCatalog $inner, private BoardScope $scope, private ParentBoards $parents) {}
+	public function __construct(private DeckLabelCatalog $inner, private BoardScope $scope, private ParentBoards $parents, private ?\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites $moduleWrites = null) {}
 
 	/** {@inheritDoc} */
 	public function boardLabelState(string $userId, int $boardId): array {
@@ -45,24 +45,28 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 
 	/** {@inheritDoc} */
 	public function createLabel(string $userId, int $boardId, string $title, string $color): array {
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->scope->require($userId, $boardId);
 		return $this->inner->createLabel($userId, $boardId, $title, $color);
 	}
 
 	/** {@inheritDoc} */
 	public function updateLabel(string $userId, int $labelId, string $title, string $color, array $expected): array {
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->label($userId, $labelId);
 		return $this->inner->updateLabel($userId, $labelId, $title, $color, $expected);
 	}
 
 	/** {@inheritDoc} */
 	public function deleteLabel(string $userId, int $labelId, array $expected): void {
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->label($userId, $labelId);
 		$this->inner->deleteLabel($userId, $labelId, $expected);
 	}
 
 	/** {@inheritDoc} */
 	public function assignCardLabel(string $userId, int $cardId, int $labelId): void {
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->scope->requireCard($userId, $cardId, $this->scope->cards());
 		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofCard($userId, $cardId) ?? 0);

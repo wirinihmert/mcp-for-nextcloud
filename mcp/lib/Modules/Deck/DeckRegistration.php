@@ -34,6 +34,9 @@ final class DeckRegistration implements ModuleRegistration {
 	 * @return void
 	 */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\DeckComments::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Modules\Deck\Integration\DeckComments(
+			$c, $c->get(ISession::class), $c->get(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites::class),
+		));
 		$context->registerService(CardProtections::class, static fn (ContainerInterface $c): CardProtections => $c->get(CardRuleEnforcement::class));
 		$context->registerService(CardProtectionCommands::class, static fn (ContainerInterface $c): CardProtectionCommands => $c->get(CardRuleCommands::class));
 		$context->registerService(CardProtectionUndo::class, static fn (ContainerInterface $c): CardProtectionUndo => $c->get(CardRuleUndo::class));
@@ -46,9 +49,6 @@ final class DeckRegistration implements ModuleRegistration {
 		$context->registerService(CardNativeAdmission::class, static fn (ContainerInterface $c): CardNativeAdmission => $c->get(PersonalCardCandidatesAdapter::class));
 		$context->registerService(PersonalCardCandidates::class, static fn (ContainerInterface $c): PersonalCardCandidates => $c->get(PersonalCardCandidatesAdapter::class));
 
-		$context->registerService(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites(
-			$c->get(\OCA\Mcp\Modules\Deck\Trust\DeckTrustStore::class), $c, $c->get(\Psr\Log\LoggerInterface::class),
-		));
 		// The Talk references read Deck cards through the same gateway the Deck tools use; it resolves Deck lazily.
 		// SC-DK: every door to Deck is narrowed to the caller's board scope before the native gateway.
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\ParentBoards => new \OCA\Mcp\Modules\Deck\Integration\NativeParentBoards(
@@ -60,10 +60,10 @@ final class DeckRegistration implements ModuleRegistration {
 			$c->get(ITimeFactory::class),
 			new UserTimezone($c->get(IConfig::class)),
 			$c->get(\OCP\ISession::class),
-		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class), $c->get(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class)));
+		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class), null, $c->get(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites::class)));
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface => new \OCA\Mcp\Modules\Deck\Checking\ScopedCardStatusGateway(new \OCA\Mcp\Modules\Deck\Integration\CardStatusGateway(
 			new \OCA\Mcp\Modules\Deck\Integration\DeckServiceContext($c, $c->get(\OCP\ISession::class)), $c->get(IConfig::class),
-		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)));
+		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class), $c->get(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites::class)));
 		$context->registerService(\OCA\Mcp\Access\References\ReadableDeckCard::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\References\ReadableDeckCard => $c->get(\OCA\Mcp\Modules\Deck\DeckCardReference::class));
 		$context->registerService(\OCA\Mcp\Platform\Meetings\MeetingDeckRead::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\Meetings\MeetingDeckRead => new DeckMeetingCards(
 			$c->get(\OCA\Mcp\Mcp\Tools\Discovery\ToolAccess::class),
@@ -82,3 +82,4 @@ final class DeckRegistration implements ModuleRegistration {
 	 */
 	public function probes(): array { return [DeckCapabilities::class]; }
 }
+

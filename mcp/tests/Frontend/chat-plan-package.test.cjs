@@ -181,8 +181,9 @@ test('cancellation clears the card and a subsequent receipt has no confirmation 
 	assert.equal(view.node('mcp-view-title').text, 'Done')
 	assert.equal(view.node('mcp-plan-instruction').hidden, true)
 	assert.match(view.node('mcp-plan-rows').text, /Workshop.md.bak/)
-	view.notify('tool-result', { isError: true, ...examples.receipt })
-	assert.equal(view.node('mcp-plan-card').hidden, true)
+	view.notify('tool-result', { ...examples.receipt, isError: true })
+	assert.equal(view.node('mcp-plan-card').hidden, false)
+	assert.equal(view.node('mcp-view-title').text, 'Failed')
 })
 
 test('receipt uses localized headings and the server-localized Calendar interval in all four languages', { skip }, async () => {
@@ -204,7 +205,7 @@ test('receipt uses localized headings and the server-localized Calendar interval
 	}
 })
 
-test('absent, refused and empty cards point to the chat fallback', { skip }, async () => {
+test('textual and refused results show a safe receipt and missing results show a fallback', { skip }, async () => {
 	const view = mount()
 	await view.initialize({ locale: 'en' })
 	const empty = structuredClone(examples.receipt)
@@ -213,10 +214,10 @@ test('absent, refused and empty cards point to the chat fallback', { skip }, asy
 		view.notify('tool-result', examples.receipt)
 		assert.equal(view.node('mcp-plan-card').hidden, false)
 		view.notify('tool-result', result)
-		assert.equal(view.node('mcp-plan-card').hidden, true)
-		assert.equal(view.node('mcp-plan-rows').text, '')
-		assert.equal(view.node('mcp-plan-unavailable').hidden, false)
-		assert.equal(view.node('mcp-plan-unavailable').text, 'The card is unavailable. Check the response in the chat.')
+		assert.equal(view.node('mcp-plan-card').hidden, false)
+		assert.equal(view.node('mcp-view-title').text, result.isError ? 'Failed' : 'Result')
+		assert.equal(view.node('mcp-plan-unavailable').hidden, true)
+		assert.equal(view.node('mcp-plan-instruction').hidden, true)
 	}
 })
 

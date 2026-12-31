@@ -88,7 +88,7 @@ interface DeckGatewayWrites {
 	 * @return Card Created card.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card;
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card;
 
 	/**
 	 * Writes the full card form, as `CardService::update()` requires it.
@@ -102,7 +102,7 @@ interface DeckGatewayWrites {
 	 * @return Card Updated card.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card;
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card;
 
 	/**
 	 * Moves a card to another stack, possibly of another board.

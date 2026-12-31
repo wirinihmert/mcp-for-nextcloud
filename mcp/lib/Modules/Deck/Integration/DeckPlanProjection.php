@@ -25,6 +25,8 @@ final class DeckPlanProjection {
 		return ['id' => (int)$this->card->getId(), 'stackId' => (int)$this->card->getStackId(), 'lastModified' => (int)$this->card->getLastModified()];
 	}
 
+	public function color(): ?string { return CardColors::of($this->card); }
+
 	/**
 	 * The fields a write can change, as the plan shows them.
 	 *

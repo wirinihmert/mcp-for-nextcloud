@@ -25,7 +25,7 @@ final class DeckComments {
 
 	/** @param ContainerInterface $container Optional Deck services, resolved only inside an admitted call.
 	 * @param ISession $session Session that supplies the native comment author. */
-	public function __construct(ContainerInterface $container, ISession $session) {
+	public function __construct(ContainerInterface $container, ISession $session, private ?\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites $moduleWrites = null) {
 		$this->services = new DeckServiceContext($container, $session);
 	}
 
@@ -88,6 +88,7 @@ final class DeckComments {
 	 * @return int Identity returned by the one native write attempt. */
 	public function create(string $actor, int $cardId, string $message, int $replyTo): int {
 		$this->services->bindUser($actor);
+		$this->moduleWrites?->beforeEffect('deck', $actor);
 		$id = $this->native()->create($cardId, $message, $replyTo)->getData()['id'] ?? 0;
 		if (!is_int($id) || $id < 1) {
 			throw new UnexpectedValueException('Deck returned no comment identity');

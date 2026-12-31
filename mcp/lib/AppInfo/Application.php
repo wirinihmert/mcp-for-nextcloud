@@ -116,6 +116,10 @@ class Application extends App implements IBootstrap {
 		$context->registerService(\OCA\Mcp\Access\ResourceScope\FileReferenceScope::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\ResourceScope\FileReferenceScope => $c->get(\OCA\Mcp\Access\ResourceScope\FilesReferenceScope::class));
 		// Modules of the 1.3.0 contract register their own services and capability probes.
 		ModuleRegistrations::register($context, self::MODULES);
+		$context->registerService(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites(
+			$c->get(\OCA\Mcp\Mcp\Confirmation\ModuleTrustStore::class), $c->get(LoggerInterface::class),
+			$c->get(\OCA\Mcp\Mcp\Tools\Discovery\ToolAccess::class), $c->get(GrantPolicy::class),
+		));
 		$context->registerService(ToolRegistry::class, static fn (ContainerInterface $c): ToolRegistry => new ToolRegistry(
 			array_map(static fn (string $class) => $c->get($class), self::MODULES),
 			$c->get(GrantPolicy::class),
@@ -125,7 +129,7 @@ class Application extends App implements IBootstrap {
 			$c->get(GuestRestrictions::class),
 			$c->get(CapabilityRegistry::class),
 			$c->get(WriteReceiptLinks::class),
-			$c->get(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites::class),
+			$c->get(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites::class),
 		));
 		$context->registerService(InstanceBranding::class, static fn (ContainerInterface $c): InstanceBranding =>
 			ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class)));

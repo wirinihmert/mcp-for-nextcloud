@@ -467,14 +467,14 @@ function deckSetup({ enabled = false, write = true, fail = false } = {}) {
     let revision = 'a'.repeat(64)
     const kit = setup({users: [ana], collaboration: (method, url, body) => {
         if (method === 'PUT') {
-            assert.deepEqual(plain(body), { uid: 'ana', module: 'deck', revision, enabled: !current })
+            assert.deepEqual(plain(body), { uid: 'ana', module: 'deck', version: 3, revision, enabled: !current })
             if (fail) throw new Error('conflict')
             current = body.enabled
             revision = 'b'.repeat(64)
         } else {
             assert.equal(url, '/api/collaboration?uid=ana&module=deck')
         }
-        return { uid: 'ana', module: 'deck', revision, enabled: current, state: current ? 'configured' : 'off' }
+        return { uid: 'ana', module: 'deck', version: 3, revision, enabled: current, state: current ? 'configured' : 'off' }
     }})
     kit.data.catalog = { ...kit.data.catalog, deck: ops }
     kit.api.open(kit.trigger, 'ana', 'deck')
