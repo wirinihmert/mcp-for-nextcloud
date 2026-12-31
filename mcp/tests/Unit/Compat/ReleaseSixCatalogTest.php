@@ -47,8 +47,13 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertSame(['deck_clone_card', 'deck', 'create'], [$clone->name, $clone->module, $clone->operation]);
 		self::assertSame(['cardId', 'stackId', 'confirm_shared'], array_keys((array)$clone->inputSchema['properties']));
 		self::assertStringContainsString('color', $clone->description);
-		// DC-64 copies the source color; it introduced no color argument on existing card writes.
-		foreach ([CreateCard::class, EditCard::class] as $class) { self::assertArrayNotHasKey('color', (array)$class::definition()->inputSchema['properties']); }
+		// RC4 adds an optional card color to existing create/edit grants.
+		foreach ([CreateCard::class, EditCard::class] as $class) {
+			$definition = $class::definition();
+			self::assertSame(['string', 'null'], $definition->inputSchema['properties']['color']['type']);
+			self::assertNotContains('color', $definition->inputSchema['required']);
+			self::assertArrayNotHasKey('color', $definition->argumentGrants);
+		}
 		self::assertTrue(GrantPolicy::inCatalog('deck', 'labels'));
 		self::assertTrue(GrantPolicy::inCatalog('deck', 'edit'));
 	}

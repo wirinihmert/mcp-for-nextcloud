@@ -1,0 +1,830 @@
+{
+    "tool": "deck_create_labels",
+    "grant": "deck.labels",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B",
+                        "color": "#00aacc"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Create Deck labels in bulk**\n\n- **Batch A** (#aa00ff) — Comercial\n- **Batch B** (#00aacc) — Comercial\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_labels",
+                            "title": "Create Deck labels in bulk",
+                            "action": "deck_create_labels",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch A",
+                                        "color": "aa00ff"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch A",
+                                            "color": "aa00ff",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Comercial",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#1>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch B",
+                                        "color": "00aacc"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch B",
+                                            "color": "00aacc",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Comercial",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#2>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#3>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    }
+                ],
+                "writes": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B",
+                        "color": "#00aacc"
+                    }
+                ],
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    }
+                ],
+                "writes": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B",
+                        "color": "#00aacc"
+                    }
+                ],
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Create Deck labels in bulk**\n\n- **Batch A** (#aa00ff) — Comercial\n- **Batch B** (#00aacc) — Comercial\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_labels",
+                            "title": "Create Deck labels in bulk",
+                            "action": "deck_create_labels",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch A",
+                                        "color": "aa00ff"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch A",
+                                            "color": "aa00ff",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Comercial",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#1>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch B",
+                                        "color": "00aacc"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch B",
+                                            "color": "00aacc",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Comercial",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#2>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#3>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    }
+                ],
+                "writes": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B",
+                        "color": "#00aacc"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Create Deck labels in bulk**\n\n- **Batch A** (#aa00ff) — Renamed board\n- **Batch B** (#00aacc) — Renamed board\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#6>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_labels",
+                            "title": "Create Deck labels in bulk",
+                            "action": "deck_create_labels",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch A",
+                                        "color": "aa00ff"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch A",
+                                            "color": "aa00ff",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Renamed board",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#4>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch B",
+                                        "color": "00aacc"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch B",
+                                            "color": "00aacc",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Renamed board",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#5>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#6>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    }
+                ],
+                "writes": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B",
+                        "color": "#00aacc"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Create Deck labels in bulk**\n\n- **Batch A** (#aa00ff) — Renamed board\n- **Batch B** (#00aacc) — Renamed board\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#6>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_labels",
+                            "title": "Create Deck labels in bulk",
+                            "action": "deck_create_labels",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch A",
+                                        "color": "aa00ff"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch A",
+                                            "color": "aa00ff",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Renamed board",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#4>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "boardId": 20,
+                                        "title": "Batch B",
+                                        "color": "00aacc"
+                                    },
+                                    "plan": {
+                                        "action": "deck_create_label",
+                                        "label": {
+                                            "title": "Batch B",
+                                            "color": "00aacc",
+                                            "colorGiven": true
+                                        },
+                                        "board": {
+                                            "boardId": 20,
+                                            "board": "Renamed board",
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "shared": false
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Nothing was changed. After your approval the label below is added to the board, without being assigned to any card.",
+                                        "plan_state": "<plan_state#5>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#6>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    }
+                ],
+                "writes": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B",
+                        "color": "#00aacc"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#6>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"partial\": false,\n    \"count\": 2,\n    \"verifiedCount\": 2,\n    \"items\": [\n        {\n            \"index\": 0,\n            \"status\": \"verified\",\n            \"receipt\": {\n                \"confirmed\": true,\n                \"label\": {\n                    \"id\": 4,\n                    \"boardId\": 20,\n                    \"title\": \"Batch A\",\n                    \"color\": \"aa00ff\"\n                },\n                \"board\": \"Renamed board\"\n            },\n            \"title\": \"Batch A\"\n        },\n        {\n            \"index\": 1,\n            \"status\": \"verified\",\n            \"receipt\": {\n                \"confirmed\": true,\n                \"label\": {\n                    \"id\": 5,\n                    \"boardId\": 20,\n                    \"title\": \"Batch B\",\n                    \"color\": \"00aacc\"\n                },\n                \"board\": \"Renamed board\"\n            },\n            \"title\": \"Batch B\"\n        }\n    ],\n    \"message\": \"All requested items verified against Deck.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    },
+                    {
+                        "id": 4,
+                        "boardId": 20,
+                        "title": "Batch A",
+                        "color": "aa00ff"
+                    },
+                    {
+                        "id": 5,
+                        "boardId": 20,
+                        "title": "Batch B",
+                        "color": "00aacc"
+                    }
+                ],
+                "writes": [
+                    "label +Batch A",
+                    "label +Batch B"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A next",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B next",
+                        "color": "#00aacc"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#7>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    },
+                    {
+                        "id": 4,
+                        "boardId": 20,
+                        "title": "Batch A",
+                        "color": "aa00ff"
+                    },
+                    {
+                        "id": 5,
+                        "boardId": 20,
+                        "title": "Batch B",
+                        "color": "00aacc"
+                    }
+                ],
+                "writes": [
+                    "label +Batch A",
+                    "label +Batch B"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A next",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B next",
+                        "color": "#00aacc"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    },
+                    {
+                        "id": 4,
+                        "boardId": 20,
+                        "title": "Batch A",
+                        "color": "aa00ff"
+                    },
+                    {
+                        "id": 5,
+                        "boardId": 20,
+                        "title": "Batch B",
+                        "color": "00aacc"
+                    }
+                ],
+                "writes": [
+                    "label +Batch A",
+                    "label +Batch B"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "boardId": 20,
+                "items": [
+                    {
+                        "title": "Batch A next",
+                        "color": "#aa00ff"
+                    },
+                    {
+                        "title": "Batch B next",
+                        "color": "#00aacc"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#7>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalog": [
+                    {
+                        "id": 1,
+                        "boardId": 20,
+                        "title": "Urgente",
+                        "color": "ff0000"
+                    },
+                    {
+                        "id": 2,
+                        "boardId": 20,
+                        "title": "Revisão",
+                        "color": "0082c9"
+                    },
+                    {
+                        "id": 3,
+                        "boardId": 20,
+                        "title": "Cliente",
+                        "color": "00aa00"
+                    },
+                    {
+                        "id": 4,
+                        "boardId": 20,
+                        "title": "Batch A",
+                        "color": "aa00ff"
+                    },
+                    {
+                        "id": 5,
+                        "boardId": 20,
+                        "title": "Batch B",
+                        "color": "00aacc"
+                    }
+                ],
+                "writes": [
+                    "label +Batch A",
+                    "label +Batch B"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "skipped": "A Deck label has no exclusion of its own: the hidden system tag applies to Files nodes, and the board label tools touch no file; access to the board is the Deck ACL (MANAGE), read by the gateway."
+        }
+    ]
+}

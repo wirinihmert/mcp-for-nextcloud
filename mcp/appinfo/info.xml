@@ -7,6 +7,10 @@
     <summary lang="es">Servidor MCP para Nextcloud con vistas interactivas en el chat y permisos por usuario y grupo</summary>
     <summary lang="de">MCP-Server für Nextcloud mit interaktiven Chat-Ansichten und Berechtigungen pro Benutzer und Gruppe</summary>
     <description><![CDATA[
+## What's new in 1.7.3
+
+Optional module-wide Deck collaboration with existing grants, card colors, and verified label batches. Earlier collaboration settings require a new explicit authorization.
+
 ## What's new in 1.7.2
 
 - Attach an existing Nextcloud file to a Collectives page. After confirming the copy, use the returned Markdown to insert the attachment in the page.
@@ -183,6 +187,10 @@ Claude (claude.ai and Claude Desktop), ChatGPT and Gemini CLI sign in with OAuth
 Nextcloud 32–35 and PHP 8.2 or later; 1.7.2 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
     ]]></description>
     <description lang="pt-br"><![CDATA[
+## Novidades da 1.7.3
+
+Colaboração opcional no módulo Deck com permissões existentes, cores de cartões e lotes de etiquetas verificados. Configurações anteriores exigem nova autorização explícita.
+
 ## Novidades da 1.7.2
 
 - Anexe um arquivo do Nextcloud a uma página do Collectives. Depois de confirmar a cópia, use o Markdown retornado para inserir o anexo na página.
@@ -359,6 +367,10 @@ O Claude (claude.ai e Claude Desktop), o ChatGPT e o Gemini CLI entram com OAuth
 Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.2 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
     ]]></description>
     <description lang="es"><![CDATA[
+## Novedades de la 1.7.3
+
+Colaboración opcional en el módulo Deck con permisos existentes, colores de tarjetas y lotes de etiquetas verificados. Las configuraciones anteriores requieren una nueva autorización explícita.
+
 ## Novedades de la 1.7.2
 
 - Adjunta un archivo de Nextcloud a una página de Collectives. Tras confirmar la copia, usa el Markdown que recibes para insertar el adjunto en la página.
@@ -535,6 +547,10 @@ Claude (claude.ai y Claude Desktop), ChatGPT y Gemini CLI inician sesión con OA
 Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.2 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
     ]]></description>
     <description lang="de"><![CDATA[
+## Neu in 1.7.3
+
+Optionaler modulweiter Deck-Vertrauensmodus mit bestehenden Berechtigungen, Kartenfarben und verifizierten Label-Sammeloperationen. Frühere Vertrauenseinstellungen erfordern eine neue ausdrückliche Freigabe.
+
 ## Neu in 1.7.2
 
 - Hänge eine Nextcloud-Datei an eine Collectives-Seite an. Nach Bestätigung der Kopie kannst du das ausgegebene Markdown verwenden, um den Anhang auf der Seite einzufügen.
@@ -710,7 +726,7 @@ Claude (claude.ai und Claude Desktop), ChatGPT und Gemini CLI melden sich mit OA
 
 Nextcloud 32–35, PHP 8.2+; 1.7.2 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext 5.10.11+, Dateianhänge in Entwürfen 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
     ]]></description>
-    <version>1.7.2</version>
+    <version>1.7.3</version>
     <licence>AGPL-3.0-or-later</licence>
     <author mail="jhonatan@sintax.tech">Jhonatan Jaworski</author>
     <namespace>Mcp</namespace>

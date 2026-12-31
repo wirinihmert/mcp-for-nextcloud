@@ -317,6 +317,8 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
 			'deck_clone_card' => self::clonePlan(),
 			'deck_create_comment' => self::commentPlan(),
+			'deck_create_labels' => ['items' => [['plan' => ['label' => ['title' => 'Label <script>', 'color' => 'abcdef'], 'board' => ['board' => 'Board']]]]],
+			'deck_classify_cards' => ['items' => [['plan' => ['card' => ['title' => 'Card <script>'], 'board' => ['name' => 'Board'], 'before' => [['title' => 'Keep']], 'after' => [['title' => 'Keep'], ['title' => 'Added']]]]]],
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 
@@ -450,6 +452,8 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
 			'deck_clone_card' => self::clonePlan(),
 			'deck_create_comment' => self::commentPlan(),
+			'deck_create_labels' => ['items' => [['plan' => ['label' => ['title' => 'Label <script>', 'color' => 'abcdef'], 'board' => ['board' => 'Board']]]]],
+			'deck_classify_cards' => ['items' => [['plan' => ['card' => ['title' => 'Card <script>'], 'board' => ['name' => 'Board'], 'before' => [['title' => 'Keep']], 'after' => [['title' => 'Keep'], ['title' => 'Added']]]]]],
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 

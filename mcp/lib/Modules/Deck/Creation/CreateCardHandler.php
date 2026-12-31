@@ -85,16 +85,18 @@ final class CreateCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			$description = CardInput::requireDescription((string)($arguments['description'] ?? ''));
 			$duedate = CardInput::duedate($arguments['duedate'] ?? null, $this->formatter->timezone());
 
+			$color = \OCA\Mcp\Modules\Deck\Editing\CardColorChange::from($arguments);
 			$warnings = [];
 			// Deck inserts the card before its activity, events and enrichment: a failure after that point is a card
 			// that exists, found again by owner, title and creation time.
 			$probable = false;
 			$card = $this->afterApproximateWrite(
-				function () use ($userId, $stackId, $title, $description, $duedate, $arguments): object {
+				function () use ($userId, $stackId, $title, $description, $duedate, $arguments, $color): object {
 					if (array_key_exists('labels', $arguments)) {
 						\OCA\Mcp\Modules\Deck\Labels\LabelGrantGate::require($this->mayCreateLabels, true);
 					}
-					return $this->gateway->createCard($userId, $stackId, $title, $description, $duedate);
+					return $color === null ? $this->gateway->createCard($userId, $stackId, $title, $description, $duedate)
+						: $this->gateway->createCard($userId, $stackId, $title, $description, $duedate, color: $color);
 				},
 				fn () => $this->gateway->findCreatedCard($userId, $stackId, $title, []),
 				$warnings,
@@ -142,7 +144,8 @@ final class CreateCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				$labels = ['labels' => $written['labels']] + ($written['created'] === [] ? [] : ['labelsCreated' => $written['created']]);
 				$warnings = [...$warnings, ...$written['warnings']];
 			}
-			return $this->formatter->card($card) + $labels + ($warnings === [] ? [] : ['warnings' => $warnings]);
+			$colorResult = $color === null ? [] : $this->verifyColor($userId, (int)$card->getId(), $color);
+			return $this->formatter->card($card) + $labels + $colorResult + ($warnings === [] ? [] : ['warnings' => $warnings]);
 		});
 	}
 

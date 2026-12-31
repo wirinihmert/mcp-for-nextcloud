@@ -85,7 +85,7 @@ final class CardLinkTool {
 			$apps = $container->get(IAppManager::class);
 			$users = $container->get(IUserManager::class);
 			$plans = new PlanState($config);
-			$native = new NativeCardFileLink($shares, $services);
+			$native = new NativeCardFileLink($shares, $services, $container->has(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites::class) ? $container->get(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites::class) : null);
 			$policy = new \OCA\Mcp\Modules\Deck\Integration\CardLinkPolicy($shares, $config, $apps, $users, $container->get(IUserSession::class), $container);
 			$recipients = new \OCA\Mcp\Modules\Deck\Integration\BoardRecipientResolver($gateway, $grants,
 				new \OCA\Mcp\Modules\Deck\Integration\DeckRecipientDirectory($services, $users, $container->get(IGroupManager::class), $apps), $plans, $logger);

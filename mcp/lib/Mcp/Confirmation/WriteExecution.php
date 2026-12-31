@@ -27,8 +27,27 @@ final class WriteExecution {
 		$directRequested = ExecutionMode::requested($arguments);
 		unset($arguments[ExecutionMode::ARGUMENT]);
 		$name = $definition['name'];
-		$execute = static fn (): array => $module instanceof CatalogModule
-			? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
+		$execute = static function (bool $standing = false, ?\Closure $check = null) use ($module, $definition, $arguments, $name, $userId, $chatApps): array {
+			$input = $arguments;
+			if ($standing) {
+				// Bind the ordinary handler to a fresh server plan. These internal fields are NOT
+				// claims of conversational approval and never originate from the client.
+				$plan = WriteGate::plan($module, $definition, $input, $userId);
+				if (isset($input[PlanState::ARGUMENT]) && !PlanState::matches($plan[PlanState::ARGUMENT] ?? '', $input)) {
+					throw new PlanChanged($plan);
+				}
+				if (isset($plan[PlanState::ARGUMENT])) {
+					$input[PlanState::ARGUMENT] = $plan[PlanState::ARGUMENT];
+				}
+				$input[WriteGate::CONFIRM] = true;
+				if (isset($definition['inputSchema']['properties']['confirm_shared'])) {
+					$input['confirm_shared'] = true;
+				}
+				$check();
+			}
+			return $module instanceof CatalogModule
+				? $module->call($name, $input, $userId, $chatApps) : $module->call($name, $input, $userId);
+		};
 		if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
 			$result = $directRequested ? $directWrites?->execute($definition, $arguments, $raw, $userId, $connection, $execute) : null;
 			if ($result === null) {
@@ -40,3 +59,4 @@ final class WriteExecution {
 		return [$execute(), false];
 	}
 }
+

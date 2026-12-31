@@ -29,6 +29,7 @@ final class EditCard implements \OCA\Mcp\Mcp\Tools\WriteTool {
 					[
 						'cardId' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::integer(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_CARD_ID),
 						'title' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::string(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_TITLE, 1, 255),
+						'color' => \OCA\Mcp\Modules\Deck\Editing\CardColorChange::property(),
 						'description' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::string(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_DESCRIPTION, 0),
 						'duedate' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::nullableString(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_DUEDATE),
 						'assign' => \OCA\Mcp\Modules\Deck\Presentation\DeckSchema::accountList(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::PARAM_ASSIGN),

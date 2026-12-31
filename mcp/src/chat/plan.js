@@ -4,7 +4,6 @@
  */
 ;(function () {
 	'use strict'
-
 	const byId = (id) => document.getElementById(id)
 	const dictionary = JSON.parse(byId('mcp-translations').textContent)
 	const branding = JSON.parse(byId('mcp-branding').textContent)
@@ -36,7 +35,6 @@
 	let openingLink = false
 	let linkError = false
 	let translate = (text) => text
-
 	/** Remove only the plan formatter's inline emphasis, code delimiters and Markdown escapes. */
 	function readable(value) {
 		const text = typeof value === 'string' ? value : ''
@@ -46,14 +44,12 @@
 			return (strong ?? emphasis ?? match).replace(escaped, '$1')
 		})
 	}
-
 	/** Create a text node in an allowed element. Plan and receipt values stay inert. */
 	function node(tag, text = '') {
 		const element = document.createElement(tag)
 		element.textContent = text
 		return element
 	}
-
 	/** Isolate the changed span while keeping the surrounding text on both sides. */
 	function changes(before, after) {
 		const left = [...before]
@@ -155,7 +151,7 @@
 		card.hidden = false
 		unavailable.hidden = true
 		const isPlan = data.mode === 'plan'
-		const state = translate(isPlan ? reply.heading : 'Done')
+		const state = translate(isPlan ? reply.heading : data.outcome === 'failed' ? 'Failed' : data.outcome === 'uncertain' ? 'Result needs review' : data.outcome === 'text' ? 'Result' : 'Done')
 		card.dataset.mode = byId('mcp-view-title').dataset.mode = data.mode
 		linkActions.hidden = !data.url || !canOpenLinks
 		linkButton.hidden = linkActions.hidden
@@ -223,7 +219,19 @@
 			const model = result?.structuredContent?.writeCard
 			const visibleRows = Array.isArray(model?.rows) ? model.rows.filter((row) => row && typeof row.kind === 'string') : []
 			if (result?.isError || !['plan', 'receipt'].includes(model?.mode) || visibleRows.length === 0) {
-				clear(true)
+				// An ordinary textual MCP result is not an unavailable card. Never render approval
+				// buttons, stale links, or a successful status for an error or unknown outcome.
+				const text = result?.content?.find((block) => block?.type === 'text' && typeof block.text === 'string')?.text
+				if (!text) {
+					clear(true)
+					return
+				}
+				clear(false)
+				data = {
+					mode: 'receipt', outcome: result.isError ? 'failed' : 'text', title: result.isError ? translate('Failed') : translate('Result'),
+					rows: [{ kind: result.isError ? 'warning' : 'detail', text: result.isError ? text.slice(0, 1200) : translate('See the response in the chat.') }],
+				}
+				render()
 				return
 			}
 			const nextCard = { ...model, rows: visibleRows, url: receiptUrl(model) }
@@ -242,7 +250,6 @@
 			clear(false)
 		},
 	})
-
 	for (const [button, choice] of [[approval, 'confirmed'], [cancellation, 'cancelled']]) {
 		button.addEventListener('click', async (event) => {
 			if (!canMessage || data?.mode !== 'plan' || !reply.enabled || event?.isTrusted !== true) return
@@ -270,7 +277,6 @@
 			}
 		}
 	})
-
 	previous.addEventListener('click', () => {
 		if (!previous.disabled && data) {
 			page--

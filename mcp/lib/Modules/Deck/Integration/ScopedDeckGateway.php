@@ -26,13 +26,19 @@ use OCA\Mcp\Modules\Deck\Presentation\DeckDependencyMessages;
  */
 final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInterface {
 	public function __construct(DeckGatewayInterface $inner, \OCA\Mcp\Modules\Deck\Checking\BoardScope $scope, ParentBoards $parents,
-		private ?\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites $directWrites = null) {
+		private ?\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites $directWrites = null,
+		private ?\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites $moduleWrites = null) {
 		parent::__construct($inner, $scope, $parents);
 	}
 
 	/** The direct policy must be the same request-local instance at discovery and at effect. */
 	public function hasDirectGuard(\OCA\Mcp\Modules\Deck\Trust\DeckDirectWrites $guard): bool {
 		return $this->directWrites === $guard;
+	}
+
+	/** Verify the module-wide guard is shared with the registry. */
+	public function hasModuleDirectGuard(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites $guard): bool {
+		return $this->moduleWrites === $guard;
 	}
 
 	/** @param string $tool Handler name. @param string $uid Actor. @param array<string,mixed> $arguments Validated handler input.
@@ -43,12 +49,18 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 	}
 
 	/** {@inheritDoc} */
+	public function boardLabels(): DeckLabelCatalog {
+		return new \OCA\Mcp\Modules\Deck\Checking\ScopedLabelCatalog($this->inner->boardLabels(), $this->scope, $this->parents, $this->moduleWrites);
+	}
+
+	/** {@inheritDoc} */
 	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected, ?CardProtectionSnapshot $protection = null): void {
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $originId, $protection);
 		$this->card($userId, $targetId, $protection);
 		if (!$this->scope->needsFiltering($userId)) {
+			$this->moduleWrites?->beforeEffect('deck', $userId);
 			$this->inner->changeDependency($userId, $originId, $targetId, $assign, $expected, $protection);
 			return;
 		}
@@ -58,6 +70,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		if (DependencyChange::snapshot($this->cards->state($userId, $native, $protection)) !== $expected) {
 			throw new DeckConflictException(DeckDependencyMessages::dependencyPlanChanged());
 		}
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->inner->changeDependency($userId, $originId, $targetId, $assign, DependencyChange::snapshot($native), $protection);
 	}
 
@@ -66,6 +79,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $cardId, $protection);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->inner->unlinkCardFile($userId, $cardId, $attachmentId, $expected, $protection);
 	}
 
@@ -74,6 +88,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $cardId, $protection);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->inner->changeCardLabel($userId, $cardId, $labelId, $assign, $requested, $expected, $protection);
 	}
 
@@ -82,6 +97,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $cardId, $protection);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->assignCardUser($userId, $cardId, $assignee, $deferDelivery, $protection);
 	}
 
@@ -90,23 +106,26 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $cardId, $protection);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->unassignCardUser($userId, $cardId, $assignee, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card {
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card {
 		$protection ??= $this->scope->cards();
 		$this->stack($userId, $stackId);
 		$this->directWrites?->requireEffect('deck_create_card', $userId, null, $stackId);
-		return $this->cards->card($userId, $this->inner->createCard($userId, $stackId, $title, $description, $duedate, $order, $protection), $protection);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
+		return $this->cards->card($userId, $this->inner->createCard($userId, $stackId, $title, $description, $duedate, $order, $protection, ...($color === null ? [] : [$color])), $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card {
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card {
 		$protection ??= $this->scope->cards();
 		$this->card($userId, (int)$card->getId(), $protection);
 		$this->directWrites?->requireEffect('deck_edit_card', $userId, (int)$card->getId(), (int)$card->getStackId());
-		return $this->cards->card($userId, $this->inner->updateCard($userId, $card, $title, $description, $duedate, $protection), $protection);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
+		return $this->cards->card($userId, $this->inner->updateCard($userId, $card, $title, $description, $duedate, $protection, ...($color === null ? [] : [$color])), $protection);
 	}
 
 	/** {@inheritDoc} */
@@ -115,6 +134,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->card($userId, $cardId, $protection);
 		$this->stack($userId, $stackId);
 		$this->directWrites?->requireEffect('deck_move_card', $userId, $cardId, $stackId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->cards->card($userId, $this->inner->moveCard($userId, $cardId, $stackId, $order, $protection), $protection);
 	}
 
@@ -124,6 +144,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $cardId, $protection);
 		$this->stack($userId, $stackId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->cards->card($userId, $this->inner->cloneCard($userId, $cardId, $stackId, $protection), $protection);
 	}
 
@@ -132,6 +153,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $cardId, $protection);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->deleteCard($userId, $cardId, $protection);
 	}
 
@@ -139,6 +161,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 	public function createBoard(string $userId, string $title, string $color): Board {
 		$this->directWrites?->denyOtherEffect();
 		$this->scope->assertMayCreateBoard($userId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->createBoard($userId, $title, $color);
 	}
 
@@ -146,6 +169,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 	public function createStack(string $userId, int $boardId, string $title, ?int $order): Stack {
 		$this->directWrites?->denyOtherEffect();
 		$this->scope->require($userId, $boardId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->createStack($userId, $boardId, $title, $order);
 	}
 
@@ -154,6 +178,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->stack($userId, $stackId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->deleteEmptyStack($userId, $stackId, $protection);
 	}
 
@@ -162,6 +187,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		$this->directWrites?->denyOtherEffect();
 		$protection ??= $this->scope->cards();
 		$this->scope->require($userId, $boardId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->deleteEmptyBoard($userId, $boardId, $protection);
 	}
 

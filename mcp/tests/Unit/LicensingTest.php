@@ -12,6 +12,14 @@ use PHPUnit\Framework\TestCase;
 final class LicensingTest extends TestCase {
 	/** Only original downstream source files may start with the downstream copyright; retain upstream attribution elsewhere. */
 	private const DOWNSTREAM_SOURCES = [
+		'Mcp/Confirmation/ModuleDirectWrites.php',
+		'Mcp/Confirmation/StandingAuthorizationRefused.php',
+		'Mcp/Confirmation/ModuleTrustStore.php',
+		'Modules/Deck/Batch/LabelBatch.php',
+		'Modules/Deck/Batch/LabelBatchPreview.php',
+		'Modules/Deck/Tools/CreateLabels.php',
+		'Modules/Deck/Tools/ClassifyCards.php',
+		'Modules/Deck/Editing/CardColorChange.php',
 		'Controller/DeckTrustController.php',
 		'OAuth/Storage/ListedGrantIdentity.php',
 		'Modules/Deck/Trust/DeckTrustStore.php',

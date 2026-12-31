@@ -179,9 +179,9 @@ final class WriteGateContractTest extends TestCase {
 				$this->assertArrayHasKey(WriteGate::CONFIRM, $properties, "$name must have 'confirm' in properties");
 				$confirm = $properties[WriteGate::CONFIRM];
 				$this->assertSame('boolean', $confirm['type'], "$name: confirm must be boolean");
-				$pilot = in_array($name, ['deck_create_card', 'deck_edit_card', 'deck_move_card'], true);
+				$pilot = $definition['module'] === 'deck';
 				$this->assertSame($pilot ? \OCA\Mcp\Mcp\Confirmation\ExecutionMode::CONFIRM_DESCRIPTION : CommonMessages::confirmParameter(), $confirm['description'], "$name: confirm must have the appropriate message");
-				$this->assertSame($pilot, isset($properties['execution_mode']), "$name: exactly the pilot tools have direct mode");
+				$this->assertSame($pilot, isset($properties['execution_mode']), "$name: exactly supported module writes have direct mode");
 				if ($pilot) {
 					$this->assertSame(['direct'], $properties['execution_mode']['enum']);
 					$this->assertNotContains('execution_mode', $listedTool['inputSchema']['required'] ?? []);

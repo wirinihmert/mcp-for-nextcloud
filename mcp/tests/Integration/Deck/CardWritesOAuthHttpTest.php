@@ -23,13 +23,21 @@ final class CardWritesOAuthHttpTest extends OAuthDeckTestCase {
 				$policy->setGrant($this->uid, 'deck', $operation, true);
 			}
 			$config = Server::get(\OCP\IConfig::class);
-			$key = \OCA\Mcp\Modules\Deck\Trust\DeckTrustStore::KEY;
+			$legacyKey = \OCA\Mcp\Modules\Deck\Trust\DeckTrustStore::KEY;
+			$key = \OCA\Mcp\Mcp\Confirmation\ModuleTrustStore::key('deck');
 			$other = (string)$native()[1]['boards'][$foreign['boardId']]['owner'];
 			$mode = ['execution_mode' => 'direct'];
 			$create = ['stackId' => $foreign['stackId'], 'title' => 'Direct received board'];
 			try {
 				// Disposable account: no dependency on the administrative actor's cookie session or lock backend.
-				$config->setUserValue($this->uid, 'mcp', $key, json_encode(['version' => 2,
+				$config->setUserValue($this->uid, 'mcp', $legacyKey, json_encode(['version' => 2,
+					'generation' => bin2hex(random_bytes(16)), 'enabled' => true], JSON_THROW_ON_ERROR));
+				$before = $native();
+				$legacy = $client->tool('deck_create_card', ['stackId' => $f['stackId'], 'title' => 'Legacy scope must not widen'] + $mode);
+				self::assertTrue($legacy->ok());
+				self::assertTrue($legacy->structured()['requiresConfirmation'] ?? false);
+				self::assertSame($before, $native());
+				$config->setUserValue($this->uid, 'mcp', $key, json_encode(['version' => 3,
 					'generation' => bin2hex(random_bytes(16)), 'enabled' => true], JSON_THROW_ON_ERROR));
 				$before = $native();
 				OAuthRefusal::tool($client->tool('deck_create_card', $create + $mode));
@@ -76,6 +84,50 @@ final class CardWritesOAuthHttpTest extends OAuthDeckTestCase {
 				$plan = $second->tool('deck_create_card', $create + $mode);
 				self::assertTrue($plan->ok());
 				self::assertTrue($plan->structured()['requiresConfirmation'] ?? false);
+				self::assertSame($before, $native());
+			} finally {
+				$config->deleteUserValue($this->uid, 'mcp', $key);
+				$config->deleteUserValue($this->uid, 'mcp', $legacyKey);
+			}
+		});
+	}
+
+	/** Native card color is covered by create/edit grants, and omission preserves it. */
+	public function testTrustedCardColorSetPreserveAndClear(): void {
+		$this->withDeck(function ($client, array $f, array $foreign, \Closure $native): void {
+			$policy = Server::get(GrantPolicy::class);
+			foreach (['create', 'edit'] as $operation) { $policy->setGrant($this->uid, 'deck', $operation, true); }
+			$config = Server::get(\OCP\IConfig::class);
+			$key = \OCA\Mcp\Mcp\Confirmation\ModuleTrustStore::key('deck');
+			$mode = ['execution_mode' => 'direct'];
+			$create = ['stackId' => $f['stackId'], 'title' => 'RC4 native color', 'color' => '#aabbcc'];
+			try {
+				$config->setUserValue($this->uid, 'mcp', $key, json_encode(['version' => 3,
+					'generation' => bin2hex(random_bytes(16)), 'enabled' => true], JSON_THROW_ON_ERROR));
+				$before = $native();
+				if (!array_key_exists('color', $before[0]['cards'][$f['cardId']])) {
+					OAuthRefusal::tool($client->tool('deck_create_card', $create + $mode));
+					self::assertSame($before, $native());
+					return;
+				}
+				$created = $client->tool('deck_create_card', $create + $mode);
+				self::assertTrue($created->ok());
+				self::assertTrue($created->json()['colorVerified'] ?? false);
+				$id = (int)$created->json()['id'];
+				self::assertSame('aabbcc', strtolower($native()[0]['cards'][$id]['color']));
+				$edit = $client->tool('deck_edit_card', ['cardId' => $id, 'color' => '112233'] + $mode);
+				self::assertTrue($edit->ok());
+				self::assertTrue($edit->json()['colorVerified'] ?? false);
+				self::assertSame('112233', strtolower($native()[0]['cards'][$id]['color']));
+				$preserve = $client->tool('deck_edit_card', ['cardId' => $id, 'title' => 'Preserve color'] + $mode);
+				self::assertTrue($preserve->ok());
+				self::assertSame('112233', strtolower($native()[0]['cards'][$id]['color']));
+				$clear = $client->tool('deck_edit_card', ['cardId' => $id, 'color' => null] + $mode);
+				self::assertTrue($clear->ok());
+				self::assertTrue($clear->json()['colorVerified'] ?? false);
+				self::assertNull($native()[0]['cards'][$id]['color']);
+				$before = $native();
+				OAuthRefusal::tool($client->tool('deck_edit_card', ['cardId' => $foreign['cardId'], 'color' => '123456'] + $mode));
 				self::assertSame($before, $native());
 			} finally {
 				$config->deleteUserValue($this->uid, 'mcp', $key);

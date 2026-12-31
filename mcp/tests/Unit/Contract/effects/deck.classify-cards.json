@@ -1,0 +1,918 @@
+{
+    "tool": "deck_classify_cards",
+    "grant": "deck.edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Classify Deck cards in bulk**\n\n- **Proposta comercial** — Comercial: Urgente → Revisão\n- **Contrato** — Comercial:  → Cliente\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_classify_cards",
+                            "title": "Classify Deck cards in bulk",
+                            "action": "deck_classify_cards",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "cardId": 7,
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ]
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 7,
+                                            "title": "Proposta comercial",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [
+                                            {
+                                                "id": 1,
+                                                "boardId": 20,
+                                                "title": "Urgente",
+                                                "color": "ff0000"
+                                            }
+                                        ],
+                                        "after": [
+                                            {
+                                                "id": 2,
+                                                "boardId": 20,
+                                                "title": "Revisão",
+                                                "color": "0082c9"
+                                            }
+                                        ],
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#1>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "cardId": 8,
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": []
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 8,
+                                            "title": "Contrato",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [],
+                                        "after": [
+                                            {
+                                                "id": 3,
+                                                "boardId": 20,
+                                                "title": "Cliente",
+                                                "color": "00aa00"
+                                            }
+                                        ],
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": [],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#2>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#3>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        1
+                    ],
+                    "8": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ],
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        1
+                    ],
+                    "8": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ],
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Classify Deck cards in bulk**\n\n- **Proposta comercial** — Comercial: Urgente → Revisão\n- **Contrato** — Comercial:  → Cliente\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_classify_cards",
+                            "title": "Classify Deck cards in bulk",
+                            "action": "deck_classify_cards",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "cardId": 7,
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ]
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 7,
+                                            "title": "Proposta comercial",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [
+                                            {
+                                                "id": 1,
+                                                "boardId": 20,
+                                                "title": "Urgente",
+                                                "color": "ff0000"
+                                            }
+                                        ],
+                                        "after": [
+                                            {
+                                                "id": 2,
+                                                "boardId": 20,
+                                                "title": "Revisão",
+                                                "color": "0082c9"
+                                            }
+                                        ],
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#1>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "cardId": 8,
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": []
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 8,
+                                            "title": "Contrato",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [],
+                                        "after": [
+                                            {
+                                                "id": 3,
+                                                "boardId": 20,
+                                                "title": "Cliente",
+                                                "color": "00aa00"
+                                            }
+                                        ],
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": [],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#2>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#3>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        1
+                    ],
+                    "8": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Classify Deck cards in bulk**\n\n- **Proposta comercial** — Comercial: Urgente → Renamed label\n- **Contrato** — Comercial:  → Cliente\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#5>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_classify_cards",
+                            "title": "Classify Deck cards in bulk",
+                            "action": "deck_classify_cards",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "cardId": 7,
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ]
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 7,
+                                            "title": "Proposta comercial",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [
+                                            {
+                                                "id": 1,
+                                                "boardId": 20,
+                                                "title": "Urgente",
+                                                "color": "ff0000"
+                                            }
+                                        ],
+                                        "after": [
+                                            {
+                                                "id": 2,
+                                                "boardId": 20,
+                                                "title": "Renamed label",
+                                                "color": "0082c9"
+                                            }
+                                        ],
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#4>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "cardId": 8,
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": []
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 8,
+                                            "title": "Contrato",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [],
+                                        "after": [
+                                            {
+                                                "id": 3,
+                                                "boardId": 20,
+                                                "title": "Cliente",
+                                                "color": "00aa00"
+                                            }
+                                        ],
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": [],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#2>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#5>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        1
+                    ],
+                    "8": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Classify Deck cards in bulk**\n\n- **Proposta comercial** — Comercial: Urgente → Renamed label\n- **Contrato** — Comercial:  → Cliente\n\nNothing was changed. Confirm to execute.\n\n*All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.*\n\n*To confirm, repeat the call with plan_state `<plan_state#5>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_classify_cards",
+                            "title": "Classify Deck cards in bulk",
+                            "action": "deck_classify_cards",
+                            "count": 2,
+                            "items": [
+                                {
+                                    "input": {
+                                        "cardId": 7,
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ]
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 7,
+                                            "title": "Proposta comercial",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [
+                                            {
+                                                "id": 1,
+                                                "boardId": 20,
+                                                "title": "Urgente",
+                                                "color": "ff0000"
+                                            }
+                                        ],
+                                        "after": [
+                                            {
+                                                "id": 2,
+                                                "boardId": 20,
+                                                "title": "Renamed label",
+                                                "color": "0082c9"
+                                            }
+                                        ],
+                                        "add": [
+                                            2
+                                        ],
+                                        "remove": [
+                                            1
+                                        ],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#4>",
+                                        "timezone": "UTC"
+                                    }
+                                },
+                                {
+                                    "input": {
+                                        "cardId": 8,
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": []
+                                    },
+                                    "plan": {
+                                        "action": "deck_edit_card_labels",
+                                        "card": {
+                                            "id": 8,
+                                            "title": "Contrato",
+                                            "stackId": 2,
+                                            "boardId": 20
+                                        },
+                                        "board": {
+                                            "owner": "alice",
+                                            "ownerDisplayName": "Alice",
+                                            "name": "Comercial",
+                                            "shared": false
+                                        },
+                                        "before": [],
+                                        "after": [
+                                            {
+                                                "id": 3,
+                                                "boardId": 20,
+                                                "title": "Cliente",
+                                                "color": "00aa00"
+                                            }
+                                        ],
+                                        "add": [
+                                            3
+                                        ],
+                                        "remove": [],
+                                        "unchanged": {
+                                            "alreadyAssigned": [],
+                                            "notAssigned": []
+                                        },
+                                        "shared": [],
+                                        "recoverable": true,
+                                        "message": "Only the requested label associations will change. All other labels will be preserved.",
+                                        "plan_state": "<plan_state#2>",
+                                        "timezone": "UTC"
+                                    }
+                                }
+                            ],
+                            "shared": [],
+                            "message": "All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.",
+                            "plan_state": "<plan_state#5>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        1
+                    ],
+                    "8": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#5>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"partial\": false,\n    \"count\": 2,\n    \"verifiedCount\": 2,\n    \"items\": [\n        {\n            \"index\": 0,\n            \"status\": \"verified\",\n            \"receipt\": {\n                \"labels\": [\n                    {\n                        \"id\": 2,\n                        \"boardId\": 20,\n                        \"title\": \"Renamed label\",\n                        \"color\": \"0082c9\"\n                    }\n                ],\n                \"confirmed\": true,\n                \"changed\": true,\n                \"added\": [\n                    2\n                ],\n                \"removed\": [\n                    1\n                ],\n                \"warnings\": [],\n                \"applied\": {\n                    \"add\": [\n                        2\n                    ],\n                    \"remove\": [\n                        1\n                    ]\n                },\n                \"pending\": {\n                    \"add\": [],\n                    \"remove\": []\n                }\n            },\n            \"cardId\": 7\n        },\n        {\n            \"index\": 1,\n            \"status\": \"verified\",\n            \"receipt\": {\n                \"labels\": [\n                    {\n                        \"id\": 3,\n                        \"boardId\": 20,\n                        \"title\": \"Cliente\",\n                        \"color\": \"00aa00\"\n                    }\n                ],\n                \"confirmed\": true,\n                \"changed\": true,\n                \"added\": [\n                    3\n                ],\n                \"removed\": [],\n                \"warnings\": [],\n                \"applied\": {\n                    \"add\": [\n                        3\n                    ],\n                    \"remove\": []\n                },\n                \"pending\": {\n                    \"add\": [],\n                    \"remove\": []\n                }\n            },\n            \"cardId\": 8\n        }\n    ],\n    \"message\": \"All requested items verified against Deck.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        2
+                    ],
+                    "8": [
+                        3
+                    ]
+                },
+                "writes": [
+                    "7 -1",
+                    "7 +2",
+                    "8 +3"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#6>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        2
+                    ],
+                    "8": [
+                        3
+                    ]
+                },
+                "writes": [
+                    "7 -1",
+                    "7 +2",
+                    "8 +3"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        2
+                    ],
+                    "8": [
+                        3
+                    ]
+                },
+                "writes": [
+                    "7 -1",
+                    "7 +2",
+                    "8 +3"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "items": [
+                    {
+                        "cardId": 7,
+                        "add": [
+                            2
+                        ],
+                        "remove": [
+                            1
+                        ]
+                    },
+                    {
+                        "cardId": 8,
+                        "add": [
+                            3
+                        ]
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#6>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "labels": {
+                    "7": [
+                        2
+                    ],
+                    "8": [
+                        3
+                    ]
+                },
+                "writes": [
+                    "7 -1",
+                    "7 +2",
+                    "8 +3"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "skipped": "Deck cards have no Files exclusion of their own; access is determined by the Deck ACL."
+        }
+    ]
+}

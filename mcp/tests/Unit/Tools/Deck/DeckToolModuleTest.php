@@ -160,6 +160,7 @@ final class DeckToolModuleTest extends TestCase {
 			'deck_set_card_done',
 			'deck_set_card_archived',
 			'deck_create_label', 'deck_update_label', 'deck_delete_label', 'deck_clone_card',
+			'deck_create_labels', 'deck_classify_cards',
 		], array_column(\OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestModule::definitions($this->module), 'name'));
 	}
 

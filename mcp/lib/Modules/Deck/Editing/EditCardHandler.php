@@ -33,7 +33,7 @@ final class EditCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	public const TOOL = 'deck_edit_card';
 
 	/** Fields the client may change; one of them is required. */
-	private const EDITABLE_FIELDS = ['title', 'description', 'duedate'];
+	private const EDITABLE_FIELDS = ['title', 'description', 'duedate', 'color'];
 
 	/**
 	 * @param DeckGatewayInterface $gateway Deck access, the only door to the Deck app.
@@ -96,6 +96,7 @@ final class EditCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			$duedate = array_key_exists('duedate', $given)
 				? CardInput::duedate($given['duedate'], $this->formatter->timezone())
 				: $this->currentDuedate($card->getDuedate());
+			$color = CardColorChange::from($given);
 			$resolved = AssigneeChanges::resolve($changes['assign'], $changes['unassign'], CardCriteria::assignedUids($card));
 			if ($resolved['add'] !== []) {
 				$this->gateway->validateAssignees($userId, (int)$card->getStackId(), $resolved['add']);
@@ -108,8 +109,9 @@ final class EditCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				$updated = $card;
 			} else {
 				$updated = $this->afterWrite(
-					fn () => $this->gateway->updateCard($userId, $card, $title, $description, $duedate),
-					fn () => $this->savedEdit($userId, $card, $title, $description, $duedate),
+					fn () => $color === null ? $this->gateway->updateCard($userId, $card, $title, $description, $duedate)
+						: $this->gateway->updateCard($userId, $card, $title, $description, $duedate, color: $color),
+					fn () => $this->savedEdit($userId, $card, $title, $description, $duedate, $color),
 					$warnings,
 				);
 				// The update answer does not always carry the assignments; the ones read above still stand.
@@ -117,14 +119,15 @@ final class EditCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 					$updated->setAssignedUsers($card->getAssignedUsers() ?? []);
 				}
 			}
+			$colorResult = $color === null ? [] : $this->verifyColor($userId, (int)$updated->getId(), $color);
 			if (!$editsAssignees) {
-				return $this->formatter->card($updated, $boardId) + ($warnings === [] ? [] : ['warnings' => $warnings]);
+				return $this->formatter->card($updated, $boardId) + $colorResult + ($warnings === [] ? [] : ['warnings' => $warnings]);
 			}
 
 			// Applied first: the card is formatted from the assignments that really stand afterwards.
 			$report = $this->applyAssignees($userId, $updated, $resolved, $warnings);
 
-			return $this->formatter->card($updated, $boardId) + $report;
+			return $this->formatter->card($updated, $boardId) + $report + $colorResult;
 		});
 	}
 
@@ -214,10 +217,11 @@ final class EditCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	 *     The gateway sends UTC Z to native Deck, whose timezone-less column hydrates in UTC.
 	 * @return object|null The saved card, or null when the update did not happen.
 	 */
-	private function savedEdit(string $userId, object $before, string $title, string $description, ?string $duedate): ?object {
+	private function savedEdit(string $userId, object $before, string $title, string $description, ?string $duedate, ?CardColorChange $color = null): ?object {
 		$card = $this->gateway->cardState($userId, (int)$before->getId());
 		$saved = (string)$card->getTitle() === $title
 			&& self::withoutAstral((string)$card->getDescription()) === self::withoutAstral($description)
+			&& ($color === null || \OCA\Mcp\Modules\Deck\Integration\CardColors::of($card) === $color->value)
 			&& CardDueDate::same($card->getDuedate(), $duedate, $this->formatter->timezone())
 			&& (int)$card->getLastModified() !== (int)$before->getLastModified();
 

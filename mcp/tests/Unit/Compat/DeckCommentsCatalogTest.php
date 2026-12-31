@@ -21,14 +21,14 @@ final class DeckCommentsCatalogTest extends TestCase {
 		self::assertSame(['comments.read', 'comments.write'], array_slice(GrantCatalog::CATALOG['deck'], -2));
 		self::assertFalse(GrantPolicy::defaultGranted('deck', 'comments.read'));
 		self::assertFalse(GrantPolicy::defaultGranted('deck', 'comments.write'));
-		self::assertSame([ListComments::class, CreateComment::class], array_slice(DeckToolCatalog::TOOLS, -2));
+		self::assertSame([ListComments::class, CreateComment::class], array_slice(DeckToolCatalog::TOOLS, -4, 2));
 		$read = ListComments::definition();
 		self::assertSame(['deck_list_comments', 'deck', 'read', ['comments.read']], [$read->name, $read->module, $read->operation, $read->grantAnyOf]);
 		self::assertSame(['card_id', 'limit', 'offset'], array_keys($read->inputSchema['properties']));
 		self::assertFalse(WriteGate::isWrite($read->toArray()));
 		$write = CreateComment::definition();
 		self::assertSame(['deck_create_comment', 'deck', 'comments.write'], [$write->name, $write->module, $write->operation]);
-		self::assertSame(['card_id', 'message', 'reply_to', 'plan_state', 'confirm_shared', 'confirm'],
+		self::assertSame(['card_id', 'message', 'reply_to', 'plan_state', 'confirm_shared', 'confirm', 'execution_mode'],
 			array_keys(WriteGate::publish($write->toArray())['inputSchema']['properties']));
 		self::assertSame(['card_id', 'message'], $write->inputSchema['required']);
 	}

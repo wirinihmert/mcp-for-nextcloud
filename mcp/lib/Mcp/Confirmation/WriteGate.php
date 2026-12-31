@@ -65,6 +65,9 @@ final class WriteGate {
 		$properties = (array)($schema['properties'] ?? []);
 		// The property is set, never merged: one wording for every module is what tells the model the rule once.
 		$properties[self::CONFIRM] = self::confirmProperty();
+		if (ModuleTrustStore::supports($definition['module'] ?? '')) {
+			$properties[ExecutionMode::ARGUMENT] ??= ExecutionMode::property();
+		}
 		if (isset($properties[ExecutionMode::ARGUMENT])) {
 			$properties[self::CONFIRM]['description'] = ExecutionMode::CONFIRM_DESCRIPTION;
 		}
@@ -141,3 +144,4 @@ final class WriteGate {
 		];
 	}
 }
+

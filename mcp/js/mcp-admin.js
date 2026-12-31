@@ -5281,8 +5281,8 @@
 			const open = context.current
 			const state = open.collaboration
 			const valid = state && state.state !== 'invalid'
-			const hasWrite = !context.moduleDenied(user, 'deck') && !context.denyOnly(user, 'deck')
-				&& ['create', 'edit', 'move'].some(op => user.grants.deck?.[op] === true)
+			const hasWrite = !context.moduleDenied(user, open.module) && !context.denyOnly(user, open.module)
+				&& Object.entries(user.grants[open.module] || {}).some(([op, granted]) => op !== 'read' && !op.endsWith('.read') && granted === true)
 			const control = context.el('input', { type: 'checkbox', id: 'mcp-collaboration-enabled',
 				checked: state?.enabled === true, disabled: open.saving || !valid || (!hasWrite && !state.enabled) })
 			control.dataset.focusKey = 'collaboration'
@@ -5292,7 +5292,7 @@
 				context.el('label', { htmlFor: 'mcp-collaboration-enabled', className: 'mcp-popover-choice' }, [
 					control, context.el('strong', { textContent: t('mcp', 'Trusted collaboration') }),
 				]),
-				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Simple card changes on permitted boards, including shared boards, can run without asking again. Critical changes still need confirmation. This applies to every OAuth connection of this user.') }),
+				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'All MCP write operations permitted for this module can run without another server confirmation, including deletions, shared resources and future grants. Native permissions and scope still apply. This applies to every OAuth connection of this user. Previous collaboration settings are not carried over; enable the expanded authorization explicitly.') }),
 			])
 			if (!valid) {
 				block.append(context.el('p', { className: 'mcp-popover-hint', textContent: open.collaborationError ? t('mcp', 'Could not load collaboration settings.') : state?.state === 'invalid' ? t('mcp', 'Invalid collaboration settings.') : t('mcp', 'Loading…') }))
@@ -5493,7 +5493,7 @@
 		}
 
 		function validCollaboration(data, open) {
-			return data?.uid === open.uid && data.module === 'deck' && typeof data.revision === 'string' && /^[a-f0-9]{64}$/.test(data.revision)
+			return data?.uid === open.uid && data.module === open.module && data.version === 3 && typeof data.revision === 'string' && /^[a-f0-9]{64}$/.test(data.revision)
 				&& ['off', 'configured', 'invalid'].includes(data.state) && data.enabled === (data.state === 'configured')
 		}
 
@@ -5501,7 +5501,7 @@
 			open.collaboration = null
 			open.collaborationError = false
 			try {
-				const data = await context.matrix.api('GET', '/api/collaboration?' + new URLSearchParams({ uid: open.uid, module: 'deck' }).toString())
+				const data = await context.matrix.api('GET', '/api/collaboration?' + new URLSearchParams({ uid: open.uid, module: open.module }).toString())
 				if (!validCollaboration(data, open)) throw new Error('invalid collaboration reply')
 				open.collaboration = data
 			} catch (e) {
@@ -5516,7 +5516,7 @@
 			context.render()
 			context.matrix.setBusy(true)
 			try {
-				const result = await context.matrix.api('PUT', '/api/collaboration', { uid: open.uid, module: 'deck', revision: open.collaboration.revision, enabled })
+				const result = await context.matrix.api('PUT', '/api/collaboration', { uid: open.uid, module: open.module, version: 3, revision: open.collaboration.revision, enabled })
 				if (!validCollaboration(result, open) || result.enabled !== enabled) throw new Error('unverified collaboration reply')
 				open.collaboration = result
 			} catch (e) {

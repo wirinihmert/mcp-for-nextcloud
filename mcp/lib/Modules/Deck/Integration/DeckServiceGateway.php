@@ -155,13 +155,13 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 	}
 
 	/** {@inheritDoc} */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card {
-		return $this->changes->createCard($userId, $stackId, $title, $description, $duedate, $order, $protection);
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card {
+		return $this->changes->createCard($userId, $stackId, $title, $description, $duedate, $order, $protection, ...($color === null ? [] : [$color]));
 	}
 
 	/** {@inheritDoc} */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card {
-		return $this->changes->updateCard($userId, $card, $title, $description, $duedate, $protection);
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null, ?\OCA\Mcp\Modules\Deck\Editing\CardColorChange $color = null): Card {
+		return $this->changes->updateCard($userId, $card, $title, $description, $duedate, $protection, ...($color === null ? [] : [$color]));
 	}
 
 	/** {@inheritDoc} */

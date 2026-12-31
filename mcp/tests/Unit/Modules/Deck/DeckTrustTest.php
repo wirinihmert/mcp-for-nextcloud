@@ -288,10 +288,9 @@ final class DeckTrustTest extends TestCase {
 		self::assertSame(0, $this->auditCount);
 	}
 
-	public function testDeleteDoesNotAcceptDirectMode(): void {
+	public function testLegacyPolicyDoesNotDirectlyDelete(): void {
 		$this->inner->expects(self::never())->method('deleteCard');
-		$this->expectException(\InvalidArgumentException::class);
-		$this->call('deck_delete_card', ['cardId' => 7] + self::MODE);
+		$this->noEffect($this->call('deck_delete_card', ['cardId' => 7] + self::MODE));
 	}
 
 	public function testAuditFailureStopsNativeWrite(): void {

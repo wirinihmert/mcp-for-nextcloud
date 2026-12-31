@@ -175,3 +175,4 @@ jobs:
         run: |
           sh scripts/package.sh | tee "$RUNNER_TEMP/mcp-package.log"
           MCP_PACKAGE="$(tail -n 1 "$RUNNER_TEMP/mcp-package.log")" node --test tests/Frontend/*.test.cjs
+

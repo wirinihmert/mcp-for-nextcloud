@@ -30,7 +30,7 @@ final class NativeCardFileLink {
 	 * @param DeckServiceContext $services Caller-bound optional Deck services.
 	 * @return void
 	 */
-	public function __construct(private IManager $shares, private DeckServiceContext $services) {
+	public function __construct(private IManager $shares, private DeckServiceContext $services, private ?\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites $moduleWrites = null) {
 	}
 
 	/**
@@ -105,6 +105,7 @@ final class NativeCardFileLink {
 		$share = $this->shares->newShare();
 		$share->setNode($file)->setShareType(IShare::TYPE_DECK)->setSharedWith((string)$cardId)
 			->setSharedBy($uid)->setPermissions(Constants::PERMISSION_READ);
+		$this->moduleWrites?->beforeEffect('deck', $uid);
 		return $this->shares->createShare($share);
 	}
 }

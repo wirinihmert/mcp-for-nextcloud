@@ -45,6 +45,7 @@ final class DeckBoardDouble {
 	public array $writes = [];
 	/** @var string Mutable native board title for creation plan conflicts. */
 	public string $name = 'Comercial';
+	public ?string $failCreationTitle = null;
 
 	/** @param TestCase $test the running test, owner of the gateway mock */
 	public function __construct(private TestCase $test) {
@@ -87,6 +88,7 @@ final class DeckBoardDouble {
 				'cards' => $state['usage'][$labelId] ?? 0, 'cardIds' => array_keys(array_filter($this->cards, static fn (array $card): bool => in_array($labelId, $card['labels'], true)))];
 		});
 		$labels->method('createLabel')->willReturnCallback(function (string $uid, int $boardId, string $title, string $color): array {
+			if ($title === $this->failCreationTitle) { throw new \RuntimeException('Simulated native refusal'); }
 			$id = max(array_keys($this->catalog)) + 1;
 			$this->catalog[$id] = ['id' => $id, 'boardId' => $boardId, 'title' => $title, 'color' => $color];
 			$this->writes[] = 'label +' . $title;
