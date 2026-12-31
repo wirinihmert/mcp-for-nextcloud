@@ -176,3 +176,33 @@ jobs:
           sh scripts/package.sh | tee "$RUNNER_TEMP/mcp-package.log"
           MCP_PACKAGE="$(tail -n 1 "$RUNNER_TEMP/mcp-package.log")" node --test tests/Frontend/*.test.cjs
 
+  rc4-effect-fixtures:
+    name: Generate RC4 effect fixtures (branch diagnostic)
+    if: github.event_name == 'pull_request' && github.head_ref == 'feature/wir-collaboration-v3-rc4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl, gd, zip, sqlite3, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+        working-directory: mcp
+      - name: Record and assert the two new critical flows
+        working-directory: mcp
+        run: MCP_GOLDEN_UPDATE=1 vendor/bin/phpunit --filter 'testBatch(CreationOfBoardLabels|ClassificationOfCards|StopsAfterNativeWriteFailure)' tests/Unit/Contract/EffectContracts/DeckLabelEffectsContractTest.php
+      - name: Export only newly generated effect fixtures
+        if: always()
+        working-directory: mcp
+        run: |
+          for f in tests/Unit/Contract/effects/deck.create-labels.json tests/Unit/Contract/effects/deck.classify-cards.json; do
+            if test -f "$f"; then
+              echo "RC4_FIXTURE_BEGIN $f"
+              gzip -c "$f" | base64 -w 120
+              echo "RC4_FIXTURE_END $f"
+            fi
+          done

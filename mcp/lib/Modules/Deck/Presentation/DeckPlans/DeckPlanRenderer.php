@@ -60,7 +60,7 @@ final class DeckPlanRenderer extends DeckPlanValues {
 		foreach ($plan['items'] as $item) {
 			$target = $item['plan'];
 			if (isset($target['label'])) {
-				$lines[] = '- ' . PlanText::strong($target['label']['title']) . ' (#' . $target['label']['color'] . ') — ' . PlanText::inline($target['board']['board']);
+				$lines[] = '- ' . PlanText::strong($target['label']['title']) . ' (#' . PlanText::inline($target['label']['color']) . ') — ' . PlanText::inline($target['board']['board']);
 			} else {
 				$labels = static fn (array $rows): string => implode(', ', array_map(static fn (array $row): string => PlanText::inline($row['title']), $rows));
 				$lines[] = '- ' . PlanText::strong($target['card']['title']) . ' — ' . PlanText::inline($target['board']['name'])

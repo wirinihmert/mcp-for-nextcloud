@@ -600,7 +600,6 @@ function createMcpPlanReply() {
  */
 ;(function () {
 	'use strict'
-
 	const byId = (id) => document.getElementById(id)
 	const dictionary = JSON.parse(byId('mcp-translations').textContent)
 	const branding = JSON.parse(byId('mcp-branding').textContent)
@@ -632,7 +631,6 @@ function createMcpPlanReply() {
 	let openingLink = false
 	let linkError = false
 	let translate = (text) => text
-
 	/** Remove only the plan formatter's inline emphasis, code delimiters and Markdown escapes. */
 	function readable(value) {
 		const text = typeof value === 'string' ? value : ''
@@ -642,14 +640,12 @@ function createMcpPlanReply() {
 			return (strong ?? emphasis ?? match).replace(escaped, '$1')
 		})
 	}
-
 	/** Create a text node in an allowed element. Plan and receipt values stay inert. */
 	function node(tag, text = '') {
 		const element = document.createElement(tag)
 		element.textContent = text
 		return element
 	}
-
 	/** Isolate the changed span while keeping the surrounding text on both sides. */
 	function changes(before, after) {
 		const left = [...before]
@@ -850,7 +846,6 @@ function createMcpPlanReply() {
 			clear(false)
 		},
 	})
-
 	for (const [button, choice] of [[approval, 'confirmed'], [cancellation, 'cancelled']]) {
 		button.addEventListener('click', async (event) => {
 			if (!canMessage || data?.mode !== 'plan' || !reply.enabled || event?.isTrusted !== true) return
@@ -878,7 +873,6 @@ function createMcpPlanReply() {
 			}
 		}
 	})
-
 	previous.addEventListener('click', () => {
 		if (!previous.disabled && data) {
 			page--

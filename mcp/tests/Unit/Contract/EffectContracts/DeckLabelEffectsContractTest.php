@@ -120,4 +120,47 @@ final class DeckLabelEffectsContractTest extends TestCase {
 		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
 	}
 
+	/** The batch uses the same approval, scope, and guest gates as the individual operation. */
+	public function testBatchCreationOfBoardLabels(): void {
+		$flow = (new CriticalFlow('create-labels', 'deck_create_labels', 'deck', 'labels',
+			function (): array {
+				$suffix = in_array('Batch A', array_column($this->board->catalog(), 'title'), true) ? ' next' : '';
+				return ['boardId' => DeckBoardDouble::BOARD, 'items' => [
+					['title' => 'Batch A' . $suffix, 'color' => '#aa00ff'],
+					['title' => 'Batch B' . $suffix, 'color' => '#00aacc'],
+				]];
+			}, fn (): array => ['catalog' => $this->board->catalog(), 'writes' => $this->board->writes]))
+			->changing(function (): void { $this->board->name = 'Renamed board'; })
+			->withoutVisibility(self::LABELS_WITHOUT_VISIBILITY);
+		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+		self::assertSame(['label +Batch A', 'label +Batch B'], $this->board->writes);
+	}
+
+	public function testBatchClassificationOfCards(): void {
+		$flow = (new CriticalFlow('classify-cards', 'deck_classify_cards', 'deck', 'edit',
+			['items' => [['cardId' => 7, 'add' => [2], 'remove' => [1]], ['cardId' => 8, 'add' => [3]]]],
+			fn (): array => ['labels' => $this->board->labels(), 'writes' => $this->board->writes]))
+			->changing(function (): void { $this->board->catalog[2]['title'] = 'Renamed label'; })
+			->withoutVisibility('Deck cards have no Files exclusion of their own; access is determined by the Deck ACL.');
+		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+		self::assertSame([7 => [2], 8 => [3]], $this->board->labels());
+	}
+
+	public function testBatchStopsAfterNativeWriteFailure(): void {
+		$this->board->failCreationTitle = 'Second';
+		$args = ['boardId' => DeckBoardDouble::BOARD, 'items' => [
+			['title' => 'First', 'color' => '123456'], ['title' => 'Second', 'color' => 'abcdef'], ['title' => 'Third', 'color' => '321654'],
+		]];
+		$plan = $this->gate->call('deck_create_labels', $args)['body']->result->structuredContent;
+		$reply = $this->gate->call('deck_create_labels', $args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result;
+		$payload = json_decode($reply->content[0]->text, true, flags: JSON_THROW_ON_ERROR);
+		self::assertFalse($payload['confirmed']);
+		self::assertTrue($payload['partial']);
+		self::assertSame(1, $payload['verifiedCount']);
+		self::assertSame('verified', $payload['items'][0]['status']);
+		self::assertContains($payload['items'][1]['status'], ['failed', 'uncertain']);
+		self::assertSame('not_attempted', $payload['items'][2]['status']);
+		self::assertSame(['label +First'], $this->board->writes);
+	}
+
 }
