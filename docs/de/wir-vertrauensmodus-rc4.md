@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 WIR IN IHMERT e.V.
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 # RC4 – Vertrauensvolle Zusammenarbeit und Deck-Erweiterungen
 
 **Entwicklungsstand**, keine Produktivfreigabe. Kandidatenversion 1.7.3.

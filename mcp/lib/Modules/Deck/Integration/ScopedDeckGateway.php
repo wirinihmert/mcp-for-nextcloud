@@ -36,6 +36,11 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 		return $this->directWrites === $guard;
 	}
 
+	/** Verify the module-wide guard is shared with the registry. */
+	public function hasModuleDirectGuard(\OCA\Mcp\Mcp\Confirmation\ModuleDirectWrites $guard): bool {
+		return $this->moduleWrites === $guard;
+	}
+
 	/** @param string $tool Handler name. @param string $uid Actor. @param array<string,mixed> $arguments Validated handler input.
 	 * @return bool Narrow server-only exception to the conversational shared-board confirmation.
 	 */

@@ -5281,8 +5281,8 @@
 			const open = context.current
 			const state = open.collaboration
 			const valid = state && state.state !== 'invalid'
-			const hasWrite = !context.moduleDenied(user, 'deck') && !context.denyOnly(user, 'deck')
-				&& ['create', 'edit', 'move'].some(op => user.grants.deck?.[op] === true)
+			const hasWrite = !context.moduleDenied(user, open.module) && !context.denyOnly(user, open.module)
+				&& Object.entries(user.grants[open.module] || {}).some(([op, granted]) => op !== 'read' && !op.endsWith('.read') && granted === true)
 			const control = context.el('input', { type: 'checkbox', id: 'mcp-collaboration-enabled',
 				checked: state?.enabled === true, disabled: open.saving || !valid || (!hasWrite && !state.enabled) })
 			control.dataset.focusKey = 'collaboration'
@@ -5292,7 +5292,7 @@
 				context.el('label', { htmlFor: 'mcp-collaboration-enabled', className: 'mcp-popover-choice' }, [
 					control, context.el('strong', { textContent: t('mcp', 'Trusted collaboration') }),
 				]),
-				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Simple card changes on permitted boards, including shared boards, can run without asking again. Critical changes still need confirmation. This applies to every OAuth connection of this user.') }),
+				context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'All MCP write operations permitted for this module can run without another server confirmation, including deletions, shared resources and future grants. Native permissions and scope still apply. This applies to every OAuth connection of this user. Previous collaboration settings are not carried over; enable the expanded authorization explicitly.') }),
 			])
 			if (!valid) {
 				block.append(context.el('p', { className: 'mcp-popover-hint', textContent: open.collaborationError ? t('mcp', 'Could not load collaboration settings.') : state?.state === 'invalid' ? t('mcp', 'Invalid collaboration settings.') : t('mcp', 'Loading…') }))

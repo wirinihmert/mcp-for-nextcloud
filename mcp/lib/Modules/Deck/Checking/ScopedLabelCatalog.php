@@ -45,33 +45,33 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 
 	/** {@inheritDoc} */
 	public function createLabel(string $userId, int $boardId, string $title, string $color): array {
-		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->scope->require($userId, $boardId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->createLabel($userId, $boardId, $title, $color);
 	}
 
 	/** {@inheritDoc} */
 	public function updateLabel(string $userId, int $labelId, string $title, string $color, array $expected): array {
-		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->label($userId, $labelId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		return $this->inner->updateLabel($userId, $labelId, $title, $color, $expected);
 	}
 
 	/** {@inheritDoc} */
 	public function deleteLabel(string $userId, int $labelId, array $expected): void {
-		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->label($userId, $labelId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->inner->deleteLabel($userId, $labelId, $expected);
 	}
 
 	/** {@inheritDoc} */
 	public function assignCardLabel(string $userId, int $cardId, int $labelId): void {
-		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->scope->requireCard($userId, $cardId, $this->scope->cards());
 		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofCard($userId, $cardId) ?? 0);
 			$this->scope->require($userId, $this->parents->ofLabel($userId, $labelId));
 		}
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->inner->assignCardLabel($userId, $cardId, $labelId);
 	}
 

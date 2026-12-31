@@ -30,25 +30,25 @@ final class DeckModule extends \OCA\Mcp\Mcp\Tools\CatalogModule implements \OCA\
 	public function renderReceiptFields(array $receipt): array {
 		$rows = [];
 		$add = static function (string $label, string $text) use (&$rows): void {
-			$rows[] = ['label' => \OCA\Mcp\L10n\Translator::t($label), 'text' => \OCA\Mcp\Mcp\Confirmation\PlanText::inline($text)];
+			$rows[] = ['label' => $label, 'text' => \OCA\Mcp\Mcp\Confirmation\PlanText::inline($text)];
 		};
 		$label = (array)($receipt['label'] ?? []);
 		if (is_string($label['title'] ?? null)) {
-			$add('Label', $label['title']);
-			if (is_string($label['color'] ?? null)) { $add('Color', '#' . $label['color']); }
-			if (is_string($receipt['board'] ?? null)) { $add('Board', $receipt['board']); }
+			$add(\OCA\Mcp\L10n\Translator::t('Label'), $label['title']);
+			if (is_string($label['color'] ?? null)) { $add(\OCA\Mcp\L10n\Translator::t('Color'), '#' . $label['color']); }
+			if (is_string($receipt['board'] ?? null)) { $add(\OCA\Mcp\L10n\Translator::t('Board'), $receipt['board']); }
 		}
 		if (array_key_exists('colorVerified', $receipt)) {
-			$add('Color', isset($receipt['observedColor']) ? '#' . $receipt['observedColor'] : '—');
-			$add('Verified', $receipt['colorVerified'] ? \OCA\Mcp\L10n\Translator::t('yes') : \OCA\Mcp\L10n\Translator::t('no'));
+			$add(\OCA\Mcp\L10n\Translator::t('Color'), isset($receipt['observedColor']) ? '#' . $receipt['observedColor'] : '—');
+			$add(\OCA\Mcp\L10n\Translator::t('Verified'), $receipt['colorVerified'] ? \OCA\Mcp\L10n\Translator::t('yes') : \OCA\Mcp\L10n\Translator::t('no'));
 		}
 		if (isset($receipt['verifiedCount'], $receipt['count'])) {
-			$add('Verified', (int)$receipt['verifiedCount'] . '/' . (int)$receipt['count']);
+			$add(\OCA\Mcp\L10n\Translator::t('Verified'), (int)$receipt['verifiedCount'] . '/' . (int)$receipt['count']);
 			foreach ($receipt['items'] ?? [] as $item) {
 				$item = (array)$item;
-				$target = isset($item['cardId']) ? 'Card #' . (int)$item['cardId'] : (string)($item['title'] ?? '');
+				$target = isset($item['cardId']) ? \OCA\Mcp\L10n\Translator::t('Card #%s', [(int)$item['cardId']]) : (string)($item['title'] ?? '');
 				$status = match ($item['status'] ?? '') {
-					'verified' => 'Verified', 'failed' => 'Failed', 'uncertain' => 'Uncertain', default => 'Not attempted',
+					'verified' => \OCA\Mcp\L10n\Translator::t('Verified'), 'failed' => \OCA\Mcp\L10n\Translator::t('Failed'), 'uncertain' => \OCA\Mcp\L10n\Translator::t('Uncertain'), default => \OCA\Mcp\L10n\Translator::t('Not attempted'),
 				};
 				$add($status, $target);
 			}

@@ -38,7 +38,7 @@ final class CardPlanText extends DeckPlanValues {
 		}
 
 		if (array_key_exists('color', $card)) {
-			$lines[] = '- Color: ' . ($card['color'] === null ? '—' : '#' . $card['color']);
+			$lines[] = Translator::t('- Color: %s', [$card['color'] === null ? '—' : '#' . $card['color']]);
 		}
 
 		$dueDate = $card['dueDate'] ?? $card['duedate'] ?? null;
@@ -111,7 +111,7 @@ final class CardPlanText extends DeckPlanValues {
 				$afterDesc = !empty($after['description']) ? $this->truncate((string)$after['description']) : Translator::t('(empty)');
 				$lines[] = Translator::t('- Description: %s → %s', [$beforeDesc, $afterDesc]);
 			} elseif ($field === 'color') {
-				$lines[] = '- Color: ' . ($before['color'] === null ? '—' : '#' . $before['color']) . ' → ' . ($after['color'] === null ? '—' : '#' . $after['color']);
+				$lines[] = Translator::t('- Color: %s → %s', [$before['color'] === null ? '—' : '#' . $before['color'], $after['color'] === null ? '—' : '#' . $after['color']]);
 			} elseif ($field === 'duedate' && (array_key_exists('duedate', $before) || array_key_exists('duedate', $after))) {
 				$beforeDue = !empty($before['duedate']) ? $this->formatDate((string)$before['duedate'], $zone) : Translator::t('(no due date)');
 				$afterDue = !empty($after['duedate']) ? $this->formatDate((string)$after['duedate'], $zone) : Translator::t('(no due date)');

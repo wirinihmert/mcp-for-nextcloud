@@ -37,15 +37,15 @@ final class ScopedCardStatusGateway implements CardStatusGatewayInterface {
 
 	/** {@inheritDoc} */
 	public function setDone(string $userId, int $cardId, bool $done): void {
-		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->card($userId, $cardId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->inner->setDone($userId, $cardId, $done);
 	}
 
 	/** {@inheritDoc} */
 	public function setArchived(string $userId, int $cardId, bool $archived): void {
-		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->card($userId, $cardId);
+		$this->moduleWrites?->beforeEffect('deck', $userId);
 		$this->inner->setArchived($userId, $cardId, $archived);
 	}
 

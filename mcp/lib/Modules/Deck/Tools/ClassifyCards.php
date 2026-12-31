@@ -7,13 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Tools;
 
-use OCA\Mcp\Modules\Deck\Batch\LabelBatch;
+use OCA\Mcp\Modules\Deck\Batch\{LabelBatch, LabelBatchPreview};
 use OCA\Mcp\Modules\Deck\Presentation\DeckSchema;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\{ToolContext, ToolDefinition, WriteTool};
 
 final class ClassifyCards implements WriteTool {
-	public function __construct(private LabelBatch $batch) {}
+	public function __construct(private LabelBatch $batch, private LabelBatchPreview $planner) {}
 
 	public static function definition(): ToolDefinition {
 		return new ToolDefinition(LabelBatch::CLASSIFY, 'deck', 'edit',
@@ -30,7 +30,7 @@ final class ClassifyCards implements WriteTool {
 	}
 
 	public function preview(array $arguments, ToolContext $context): array {
-		return $this->batch->preview(LabelBatch::CLASSIFY, $arguments, $context->userId);
+		return $this->planner->preview(LabelBatch::CLASSIFY, $arguments, $context->userId);
 	}
 
 	public function execute(array $arguments, ToolContext $context): array {

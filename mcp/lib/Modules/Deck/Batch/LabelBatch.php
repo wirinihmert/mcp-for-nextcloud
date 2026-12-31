@@ -22,45 +22,11 @@ final class LabelBatch {
 	public const MAX_ITEMS = 60;
 	public const MAX_CHANGES = 300;
 
-	public function __construct(private DeckExecutionContext $context) {}
+	public function __construct(private DeckExecutionContext $context, private LabelBatchPreview $planner) {}
 
-	/** All items must be valid and readable/editable at preflight. There is no write in this method. */
-	public function preview(string $tool, array $arguments, string $uid): array {
-		if (!in_array($tool, [self::CREATE, self::CLASSIFY], true) || !is_array($arguments['items'] ?? null)
-			|| !array_is_list($arguments['items']) || count($arguments['items']) < 1 || count($arguments['items']) > self::MAX_ITEMS) {
-			throw new ArgumentValidationException('Invalid argument: items', 'items', 'One to 60 items are required.');
-		}
-		$items = [];
-		$seen = [];
-		$shared = [];
-		$changes = 0;
-		foreach ($arguments['items'] as $item) {
-			if ($tool === self::CREATE) {
-				$input = ['boardId' => $arguments['boardId'], 'title' => LabelInput::title($item['title'])];
-				if (isset($item['color'])) { $input['color'] = LabelInput::color($item['color']); }
-				$key = mb_strtolower($input['title']);
-				$plan = (new CreateLabelPreview($this->context))->plan($input, $uid);
-			} else {
-				$input = ['cardId' => $item['cardId']] + CardLabelChanges::parse($item);
-				$key = $input['cardId'];
-				$changes += count($input['add']) + count($input['remove']);
-				$plan = (new EditCardLabelsPreview($this->context))->plan($input, $uid);
-			}
-			if (isset($seen[$key]) || $changes > self::MAX_CHANGES) {
-				throw new ArgumentValidationException('Invalid argument: items', 'items', 'Unique targets and at most 300 label changes per batch required.');
-			}
-			$seen[$key] = true;
-			$items[] = ['input' => $input, 'plan' => $plan];
-			foreach ($plan['shared'] ?? [] as $board) { $shared[] = $board; }
-		}
-		$plan = ['action' => $tool, 'count' => count($items), 'items' => $items, 'shared' => $shared,
-			'message' => 'All targets are checked before writing. Writes are sequential, not atomic. A failed or uncertain item stops the batch; inspect its result and the unattempted items before retrying.'];
-		// Sign the normalized effect arguments and each single-item HMAC.
-		return $plan + [PlanState::ARGUMENT => $this->context->planState()->of($tool, $uid, $plan)];
-	}
 
 	public function execute(string $tool, array $arguments, string $uid): array {
-		$plan = $this->preview($tool, $arguments, $uid);
+		$plan = $this->planner->preview($tool, $arguments, $uid);
 		PlanState::require($arguments);
 		if (!PlanState::matches($plan[PlanState::ARGUMENT], $arguments)
 			|| ($plan['shared'] !== [] && ($arguments['confirm_shared'] ?? false) !== true)) {

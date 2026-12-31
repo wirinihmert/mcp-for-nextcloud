@@ -91,14 +91,19 @@ final class DeckExecutionContext implements DeckReadDispatch {
 			throw new InvalidArgumentException(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::errorUnknownTool());
 		}
 
+		$this->requireApp($userId);
+
+		$this->requireLabelGrant($name, $userId);
+		return $handler->handle($arguments, $userId);
+	}
+
+	/** Refuse effects and batch preflights when Deck is unavailable. */
+	public function requireApp(string $userId): void {
 		// Non-registry callers also need the native app gate, which takes an IUser.
 		$user = $this->userManager?->get($userId);
 		if (($this->userManager !== null && $user === null) || !AppEnablement::forUser($this->appManager, 'deck', $user)) {
 			throw new InvalidArgumentException(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::errorDeckAppUnavailable());
 		}
-
-		$this->requireLabelGrant($name, $userId);
-		return $handler->handle($arguments, $userId);
 	}
 
 	/**

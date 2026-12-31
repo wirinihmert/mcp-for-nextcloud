@@ -176,38 +176,3 @@ jobs:
           sh scripts/package.sh | tee "$RUNNER_TEMP/mcp-package.log"
           MCP_PACKAGE="$(tail -n 1 "$RUNNER_TEMP/mcp-package.log")" node --test tests/Frontend/*.test.cjs
 
-  # Temporary RC4 development diagnostic. Only the RC4 draft runs it; never commits reconstructed fixtures.
-  rc4-golden-diagnostic:
-    name: RC4 contract fixture diagnostic
-    if: github.event_name == 'pull_request' && github.head_ref == 'feature/wir-collaboration-v3-rc4'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Set up PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
-        with:
-          php-version: '8.2'
-          extensions: mbstring, intl, gd, zip, sqlite3, pdo_sqlite
-          coverage: none
-      - name: Install dependencies
-        run: composer install --no-interaction --no-progress
-        working-directory: mcp
-      - name: Generate the approved RC4 discovery contract changes
-        run: |
-          MCP_GOLDEN_UPDATE=1 vendor/bin/phpunit --filter GoldenContractTest tests/Unit/Contract
-          git diff --binary -- tests/Unit/Contract/golden > "$RUNNER_TEMP/rc4-golden.patch"
-          echo "RC4_GOLDEN_PATCH_BEGIN"
-          gzip -c "$RUNNER_TEMP/rc4-golden.patch" | base64 -w 120
-          echo "RC4_GOLDEN_PATCH_END"
-        working-directory: mcp
-      - name: Upload the generated fixture delta for explicit review
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: rc4-contract-fixture-delta
-          path: ${{ runner.temp }}/rc4-golden.patch
-          if-no-files-found: error
-          retention-days: 7

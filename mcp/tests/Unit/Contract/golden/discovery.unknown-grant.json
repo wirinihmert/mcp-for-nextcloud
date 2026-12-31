@@ -4166,7 +4166,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -4226,7 +4233,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             }
                         },
@@ -4288,7 +4302,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -4447,6 +4468,15 @@
                                     "minLength": 1,
                                     "maxLength": 255
                                 },
+                                "color": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "minLength": 6,
+                                    "maxLength": 7,
+                                    "description": "Card color as six hexadecimal digits, optionally prefixed with #; null resets the color. Omit to keep the default or current color. Requires native Deck card color support (Deck 1.18+)."
+                                },
                                 "description": {
                                     "type": "string",
                                     "description": "Card description, in plain text.",
@@ -4545,6 +4575,15 @@
                                     "description": "Card title.",
                                     "minLength": 1,
                                     "maxLength": 255
+                                },
+                                "color": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "minLength": 6,
+                                    "maxLength": 7,
+                                    "description": "Card color as six hexadecimal digits, optionally prefixed with #; null resets the color. Omit to keep the default or current color. Requires native Deck card color support (Deck 1.18+)."
                                 },
                                 "description": {
                                     "type": "string",
@@ -4708,7 +4747,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -4873,7 +4919,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -4927,7 +4980,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -4970,7 +5030,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5008,7 +5075,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5092,7 +5166,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5145,7 +5226,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5204,7 +5292,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5263,7 +5358,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5324,7 +5426,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5385,7 +5494,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5433,7 +5549,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5479,7 +5602,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5586,7 +5716,14 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
                                 }
                             },
                             "additionalProperties": false,
@@ -5597,6 +5734,175 @@
                         },
                         "annotations": {
                             "title": "Post Deck card comment",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "deck_create_labels",
+                        "title": "Create Deck labels in bulk",
+                        "description": "Create up to 60 board labels with optional colors. All targets are preflighted; each native result is read back. Stops at the first failed or uncertain item. No automatic retry.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "boardId": {
+                                    "type": "integer",
+                                    "description": "Board ID.",
+                                    "minimum": 1
+                                },
+                                "items": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": 60,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "title": {
+                                                "type": "string",
+                                                "description": "Label title.",
+                                                "minLength": 1,
+                                                "maxLength": 100
+                                            },
+                                            "color": {
+                                                "type": "string",
+                                                "description": "Six hexadecimal digits, optionally prefixed by #.",
+                                                "minLength": 6,
+                                                "maxLength": 7
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "title"
+                                        ]
+                                    }
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Set to true only after the user has confirmed the change on somebody else's board."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "boardId",
+                                "items"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Create Deck labels in bulk",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "deck_classify_cards",
+                        "title": "Classify Deck cards in bulk",
+                        "description": "Change add/remove label IDs on up to 60 distinct cards, preserving every other label; at most 300 requested associations per batch. Every item uses the usual card scope and native EDIT checks. Stops on a failed or uncertain item.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "items": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": 60,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "cardId": {
+                                                "type": "integer",
+                                                "description": "Card ID.",
+                                                "minimum": 1
+                                            },
+                                            "add": {
+                                                "type": "array",
+                                                "maxItems": 100,
+                                                "items": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                }
+                                            },
+                                            "remove": {
+                                                "type": "array",
+                                                "maxItems": 100,
+                                                "items": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                }
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "cardId"
+                                        ]
+                                    }
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Set to true only after the user has confirmed the change on somebody else's board."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after showing the plan and obtaining explicit approval for this call. Without confirm=true, the server previews unless explicitly requested direct execution is covered by a standing authorization. An explicit false always requests a preview. Never combine confirm=true with direct mode."
+                                },
+                                "execution_mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "direct"
+                                    ],
+                                    "description": "Optional direct execution, only for an action requested by the user and covered by an administrator-configured standing authorization for this user and module. Omit confirm when requesting direct execution. If not authorized, the server returns a normal confirmation plan or refusal. Never use to override client approvals, a cancellation, or to retry an ambiguous result."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "items"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Classify Deck cards in bulk",
                             "readOnlyHint": false,
                             "destructiveHint": true,
                             "idempotentHint": false,
