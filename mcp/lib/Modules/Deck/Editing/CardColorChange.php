@@ -27,7 +27,9 @@ final readonly class CardColorChange {
 	public function requireNative(string|object $service, string $method): void {
 		$parameters = array_map(static fn (\ReflectionParameter $p): string => $p->getName(),
 			(new \ReflectionMethod($service, $method))->getParameters());
-		if (!in_array('color', $parameters, true)) {
+		$tail = $method === 'create' ? ['startdate', 'color'] : ['done', 'startdate', 'color'];
+		$offset = $method === 'create' ? 7 : 10;
+		if (array_slice($parameters, $offset, count($tail)) !== $tail) {
 			throw new DeckRefusalException('Card colors are not supported by this Deck version.');
 		}
 	}
